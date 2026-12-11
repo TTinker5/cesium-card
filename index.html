@@ -89,9 +89,12 @@
   .details span { color: var(--muted); display: inline-block; width: 74px; }
   .links { margin-top: 20px; display: flex; justify-content: center; gap: 18px; font-size: 0.9rem; }
   .links a { color: var(--brand-dark); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--brand); }
-  .outside { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e6eaef; }
+  .outside { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e6eaef; text-align: left; }
   .outside h2 { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-  .outside p { font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+  .outside p { font-size: 0.88rem; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+  .outside .wf-row { display: flex; align-items: center; gap: 12px; text-align: left; }
+  .outside .wf-icon { border: 0; flex: 0 0 auto; line-height: 0; }
+  .outside .wf-icon img { width: 28px; height: 28px; border-radius: 6px; }
   .outside a { color: var(--brand-dark); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--brand); }
 </style>
 </head>
@@ -128,7 +131,7 @@
 
       <div class="outside">
         <h2>Outside Cesium</h2>
-        <p>Co-founder of <a href="https://whiteflagapp.com" target="_blank" rel="noopener">WhiteFlag</a>, free anonymous peer support for mental health</p>
+        <div class="wf-row"><a class="wf-icon" href="https://whiteflagapp.com" target="_blank" rel="noopener"><img src="whiteflag-icon.png?v=1796992102" alt="" width="28" height="28"></a><p>Co-founder of <a href="https://whiteflagapp.com" target="_blank" rel="noopener">WhiteFlag</a>, free anonymous peer support for mental health</p></div>
       </div>
     </div>
   </main>

@@ -2,8 +2,8 @@ BEGIN:VCARD
 VERSION:3.0
 N:Tinker;Trent;;;
 FN:Trent Tinker
-ORG:Cesium\, now part of Bentley Systems;Federal Business Development
-TITLE:Director\, Federal Business Development
+ORG:Cesium | Bentley Systems;Federal Business Development
+TITLE:Director\, Federal BD
 EMAIL;TYPE=INTERNET,WORK:Trent.Tinker@cesium.com
 TEL;TYPE=CELL,VOICE:+18436190397
 URL;TYPE=WORK:https://cesium.com

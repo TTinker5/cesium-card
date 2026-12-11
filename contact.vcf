@@ -1,0 +1,15 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Tinker;Trent;;;
+FN:Trent Tinker
+ORG:Cesium;Federal Business Development
+TITLE:Director of Federal Business Development
+EMAIL;TYPE=INTERNET,WORK:Trent.Tinker@cesium.com
+TEL;TYPE=CELL,VOICE:+18436190397
+URL;TYPE=WORK:https://cesium.com
+URL:https://ttinker5.github.io/cesium-card/
+item1.URL:https://www.linkedin.com/in/trenttinker
+item1.X-ABLabel:LinkedIn
+ADR;TYPE=WORK:;;;Charleston;SC;;USA
+NOTE:Cesium, a Bentley Systems company. Open 3D geospatial: CesiumJS, 3D Tiles, Cesium ion.
+END:VCARD

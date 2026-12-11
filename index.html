@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trent Tinker | Cesium</title>
+<meta name="description" content="Trent Tinker, Director of Federal Business Development at Cesium, a Bentley Systems company.">
+<!-- Link previews (iMessage, Slack, LinkedIn) -->
+<meta property="og:title" content="Trent Tinker | Cesium">
+<meta property="og:description" content="Director of Federal Business Development">
+<meta property="og:image" content="https://ttinker5.github.io/cesium-card/headshot.jpg">
+<style>
+  :root {
+    /* Swap these for official Cesium brand values from the brand kit */
+    --brand: #0b6fb3;
+    --brand-dark: #0a2540;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1b2430;
+    --muted: #5b6675;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(10, 37, 64, 0.12);
+    align-self: flex-start;
+  }
+  .banner {
+    height: 120px;
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .banner img { max-height: 44px; max-width: 70%; }
+  .avatar {
+    width: 112px; height: 112px;
+    border-radius: 50%;
+    border: 4px solid var(--card);
+    object-fit: cover;
+    display: block;
+    margin: -56px auto 0;
+    background: #dde3ea;
+  }
+  .body { padding: 14px 24px 24px; text-align: center; }
+  h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .title { color: var(--muted); margin-top: 4px; font-size: 0.98rem; }
+  .org { margin-top: 2px; font-weight: 600; color: var(--brand-dark); }
+  .org a { color: inherit; text-decoration: none; }
+  .tagline { margin: 16px 0 20px; font-size: 0.95rem; line-height: 1.45; color: var(--muted); }
+  .actions { display: grid; gap: 10px; }
+  .btn {
+    display: block;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 1rem;
+    border: 1.5px solid var(--brand);
+    color: var(--brand);
+    background: transparent;
+  }
+  .btn.primary { background: var(--brand); color: #fff; }
+  .btn:active { opacity: 0.85; }
+  .details {
+    margin-top: 22px;
+    text-align: left;
+    border-top: 1px solid #e6eaef;
+    padding-top: 16px;
+    display: grid;
+    gap: 10px;
+    font-size: 0.95rem;
+  }
+  .details a { color: var(--text); text-decoration: none; }
+  .details span { color: var(--muted); display: inline-block; width: 74px; }
+  .links { margin-top: 20px; display: flex; justify-content: center; gap: 18px; font-size: 0.9rem; }
+  .links a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  footer { margin-top: 22px; font-size: 0.78rem; color: var(--muted); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="banner">
+      <!-- Optional: drop the white Cesium logo from the brand kit here -->
+      <img src="cesium-logo-white.svg" alt="Cesium" onerror="this.remove()">
+    </div>
+    <img class="avatar" src="headshot.jpg" alt="Trent Tinker">
+
+    <div class="body">
+      <h1>Trent Tinker</h1>
+      <p class="title">Director of Federal Business Development</p>
+      <p class="org"><a href="https://cesium.com">Cesium</a> · a Bentley Systems company</p>
+
+      <p class="tagline">Open 3D geospatial for government and mission partners — CesiumJS, 3D Tiles, and Cesium ion.</p>
+
+      <div class="actions">
+        <a class="btn primary" href="contact.vcf" download="Trent-Tinker.vcf">Save Contact</a>
+        <a class="btn" href="mailto:Trent.Tinker@cesium.com">Email</a>
+        <a class="btn" href="https://meetings.hubspot.com/trent-tinker/trent">Book a Meeting</a>
+      </div>
+
+      <div class="details">
+        <div><span>Email</span><a href="mailto:Trent.Tinker@cesium.com">Trent.Tinker@cesium.com</a></div>
+        <div><span>Phone</span><a href="tel:+18436190397">843.619.0397</a></div>
+        <div><span>Location</span>Charleston, SC</div>
+      </div>
+
+      <div class="links">
+        <a href="https://www.linkedin.com/in/trenttinker">LinkedIn</a>
+        <a href="https://cesium.com">cesium.com</a>
+      </div>
+
+      <footer>Tap “Save Contact” to add me to your phone.</footer>
+    </div>
+  </main>
+</body>
+</html>

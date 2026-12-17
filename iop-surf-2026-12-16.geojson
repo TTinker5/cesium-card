@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-79.619, 32.802] },
+      "properties": {
+        "label": "Buoy 41065: 1.6 ft @ 9 s SE",
+        "observed": "2026-12-16T18:55:00-05:00",
+        "waveHeightFt": 1.6,
+        "dominantPeriodS": 9,
+        "averagePeriodS": 5.0,
+        "meanWaveDirectionDeg": 129,
+        "source": "NOAA NDBC 41065"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-79.788, 32.7868] },
+      "properties": {
+        "label": "Isle of Palms: best Fri, N 5-10 kt",
+        "thu": "NE 5-10 kt, N in afternoon; seas 2-3 ft; E 3 ft @ 10 s",
+        "fri": "N 5-10 kt; seas 3-4 ft; E 3 ft @ 10 s",
+        "sat": "N 10-15 kt, 15-20 in afternoon; seas 3-4 ft; NE 4 ft @ 10 s",
+        "sun": "NW 10-15 kt; seas 3-4 ft",
+        "issued": "2026-12-16T16:39:00-05:00",
+        "note": "Open-water forecast out to 20 nm, not breaking wave height at the beach",
+        "source": "NWS Charleston Coastal Waters Forecast"
+      }
+    }
+  ]
+}

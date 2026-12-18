@@ -95,7 +95,10 @@ const views = [
         "https://elevation.nationalmap.gov/arcgis/services/3DEPElevation/ImageServer/WMSServer",
         "3DEPElevation:Hillshade Multidirectional",
         "USGS 3D Elevation Program",
-        [-180, 15, -60, 73],
+        // The service renders each tile on request and fails on country-sized
+        // ones, so ask only for the area around the mountain.
+        [-124, 44.5, -120, 47.5],
+        { minimumLevel: 6, tileWidth: 512, tileHeight: 512 },
       ),
     ],
   },
@@ -141,10 +144,17 @@ async function tileset(url, credit) {
 }
 
 function imagery(provider) {
+  // These are live public servers, so give each failed tile one more try.
+  const retried = new Set();
+  provider.errorEvent.addEventListener((error) => {
+    const tile = `${error.level}/${error.x}/${error.y}`;
+    error.retry = !retried.has(tile);
+    retried.add(tile);
+  });
   return viewer.imageryLayers.addImageryProvider(provider);
 }
 
-function wms(url, layers, credit, [west, south, east, north]) {
+function wms(url, layers, credit, [west, south, east, north], options) {
   return imagery(
     new Cesium.WebMapServiceImageryProvider({
       url,
@@ -153,6 +163,7 @@ function wms(url, layers, credit, [west, south, east, north]) {
       rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north),
       parameters: { format: "image/png", transparent: true },
       enablePickFeatures: false,
+      ...options,
     }),
   );
 }

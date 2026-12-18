@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Streaming 3D Geospatial Data in CesiumJS</title>
+    <meta
+      name="description"
+      content="Six public geospatial datasets streamed live into CesiumJS."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="cesiumContainer"></div>
+      <section id="info" aria-live="polite" hidden>
+        <h1 id="infoTitle"></h1>
+        <p id="infoText"></p>
+        <p id="infoMeta">
+          <a id="infoLink" target="_blank" rel="noopener"></a>
+          <span id="status"></span>
+        </p>
+      </section>
+      <nav id="views" aria-label="Datasets"></nav>
+    </main>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Cesium.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

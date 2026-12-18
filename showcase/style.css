@@ -1,0 +1,160 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #000;
+  color: #edffff;
+  font-family: sans-serif;
+}
+
+#app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* The globe stops above the thumbnails so Cesium's credits stay visible. */
+#cesiumContainer {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#info {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  box-sizing: border-box;
+  width: 300px;
+  max-width: calc(100% - 180px);
+  padding: 10px 12px;
+  background: rgba(42, 42, 42, 0.85);
+  border: 1px solid #444;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#info[hidden] {
+  display: none;
+}
+
+#info h1 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+#info p {
+  margin: 0;
+}
+
+#infoMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px !important;
+}
+
+#info a {
+  color: #4fc3f7;
+}
+
+#status.error {
+  color: #ff9e80;
+}
+
+#views {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  overflow-x: auto;
+  background: #1c1c1c;
+  border-top: 1px solid #444;
+}
+
+#views button {
+  flex: 1 0 140px;
+  max-width: 260px;
+  padding: 0;
+  overflow: hidden;
+  background: #303336;
+  border: 2px solid #444;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#views button:hover {
+  border-color: #aef;
+}
+
+#views button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+#views button[aria-pressed="true"] {
+  border-color: #4fc3f7;
+  background: #234;
+}
+
+#views img {
+  display: block;
+  width: 100%;
+  height: 84px;
+  object-fit: cover;
+}
+
+#views span {
+  display: block;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#views .name {
+  padding-top: 5px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+#views .place {
+  padding-bottom: 6px;
+  color: #bbb;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  #info {
+    width: 220px;
+    max-width: calc(100% - 70px);
+    top: 5px;
+    left: 5px;
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  #infoText {
+    display: none;
+  }
+
+  .cesium-viewer-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  #views button {
+    flex-basis: 120px;
+  }
+
+  #views img {
+    height: 60px;
+  }
+}

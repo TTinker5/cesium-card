@@ -8,6 +8,7 @@
 Runs from any static site, or by double-clicking `index.html`. No build step and no backend. It needs internet for CesiumJS, imagery and live data.
 
 - **Map settings > Cesium ion token** adds Cesium World Terrain and OSM Buildings. The token stays in that browser's local storage; *Clear key and reload* removes it. It also unlocks the *Google photorealistic 3D* switch, which shows Google's tiles only inside the corridor and never adds them to the download. Without one, the map is flat with USGS imagery.
+- **Play the route in 3D** follows a point along the route from a low camera, with pause, speed and a position slider. Drag to look around, scroll or pinch to move closer. Without a token it raises the RBT building footprints near the point; those with no height on record are drawn 6 m tall. With a token it uses Cesium OSM Buildings or Google 3D.
 - **Basemap:** the app reads only the Releasable Basemap Tiles (zoom 13) that the corridor touches, keeps the layers a convoy needs, and clips them to the chosen width. Tiles are read with `Cesium.decodeMVT`, which Cesium does not document, so keep the CesiumJS version pinned.
 - **Before a live demo:** build once, choose *Save data for offline demo*, and put the file (`convoy-data.js`, `vip-data.js` or `tenmiler-data.js`) beside `index.html`. That scenario then stops calling the basemap, bridge and place services.
 

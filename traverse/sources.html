@@ -1,34 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Traverse source check</title>
-<h1>Source check</h1><p id="s">Checking...</p><pre id="t" style="white-space:pre-wrap"></pre>
-<script>
-const lon=-82.5655,lat=35.5835,tile=(z,a=lon,b=lat)=>{const n=2**z,x=Math.floor((a+180)/360*n),r=b*Math.PI/180;return [z,x,Math.floor((1-Math.asinh(Math.tan(r))/Math.PI)/2*n)]};
-const T=(u,z)=>{const [a,b,c]=tile(z);return u.replace('{z}',a).replace('{x}',b).replace('{y}',c)};
-const S={};
-for(const d of ['20240927b','20240928a','20240929a','20240929b','20240930a','20240930b','20241001a','20241001b','20241002a','20241002b','20241002c','20241003a','20241005a','20241005b','20241006a','20241006b','20241007a','20241008a'])S['eri_'+d]=T('https://stormscdn.ngs.noaa.gov/'+d+'-rgb/{z}/{x}/{y}',16);
-Object.assign(S,{
-eri_index:'https://storms.ngs.noaa.gov/storms/helene/services/index.json',
-geocode_openmeteo:'https://geocoding-api.open-meteo.com/v1/search?name=Asheville&count=2',
-geocode_esri:'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=1&singleLine=1%20Lodge%20St%20Asheville',
-geocode_photon:'https://photon.komoot.io/api/?q=Asheville&limit=1',
-gauge:'https://api.water.noaa.gov/nwps/v1/gauges/AVLN7',
-s2_2016:T('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',12),
-gibs:T('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2026-12-20/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg',7),
-gibs2:T('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2026-12-20/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg',7),
-gibs3:T('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-12-20/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg',7),
-gibs_blue:T('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',6),
-nws:'https://api.weather.gov/alerts/active?status=actual',
-gdacs:'https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP',
-firms:'https://firms.modaps.eosdis.nasa.gov/api/area/csv/none/VIIRS_SNPP_NRT/world/1',
-opentopo:'https://portal.opentopography.org/API/usgsdem?datasetName=USGS10m&south=35.5&north=35.6&west=-82.6&east=-82.5&outputFormat=GTiff&API_Key=none',
-nbi2:'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query?where=1%3D1&geometry=-82.6,35.55,-82.5,35.62&geometryType=esriGeometryEnvelope&inSR=4326&outFields=*&outSR=4326&resultRecordCount=1&f=geojson'});
-const out=(k,v)=>{t.textContent+=k+' | '+v+'\n'};let n=0;const all=Object.entries(S);
-all.forEach(async([k,u])=>{const a=performance.now();try{const r=await fetch(u);const b=await r.arrayBuffer();const ct=r.headers.get('content-type')||'';let x=/json|csv|text/.test(ct)?new TextDecoder().decode(b).slice(0,k==='nbi2'||k==='gauge'?5000:k==='eri_index'?900:200):'';out(k,`${r.status} ${Math.round(performance.now()-a)}ms ${ct} ${b.byteLength}B ${x}`)}catch(e){out(k,'FAIL '+e.message)}if(++n===all.length)finish()});
-async function finish(){
- // Planetary Computer true-color tiles for one Sentinel-2 scene
- try{const q=await (await fetch('https://planetarycomputer.microsoft.com/api/stac/v1/search?collections=sentinel-2-l2a&bbox=-82.62,35.55,-82.48,35.65&limit=10&datetime=2024-09-28/2024-10-20&query='+encodeURIComponent('{"eo:cloud_cover":{"lt":30}}'))).json();out('pc_items',q.features.map(f=>f.id+' '+f.properties['eo:cloud_cover']).join(', '));
- const it=q.features[0].id;const tj=await (await fetch('https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=sentinel-2-l2a&item='+it+'&assets=visual&asset_bidx=visual%7C1%2C2%2C3&nodata=0&format=png')).json();out('pc_tilejson',JSON.stringify(tj).slice(0,700));
- const r=await fetch(T(tj.tiles[0],13));out('pc_tile',r.status+' '+r.headers.get('content-type')+' '+(await r.arrayBuffer()).byteLength);}catch(e){out('pc','FAIL '+e.message)}
- // OpenFreeMap sample
- try{const tj=await (await fetch('https://tiles.openfreemap.org/planet')).json();out('ofm',tj.tiles[0]+' max '+tj.maxzoom+' layers '+tj.vector_layers.map(l=>l.id).join());const r=await fetch(T(tj.tiles[0],14));out('ofm_tile',r.status+' '+r.headers.get('content-encoding')+' '+(await r.arrayBuffer()).byteLength)}catch(e){out('ofm','FAIL '+e.message)}
- s.textContent='Done.'}
-</script></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Traverse data status</title>
+<style>@font-face{font-family:Geologica;src:url(geologica.woff2);font-weight:100 900}body{font:15px/1.5 Geologica,system-ui;color:#17201c;background:#f7f8f6;margin:0 auto;padding:28px 20px;max-width:1000px}h1{font-size:26px;margin:0}td{padding:8px 18px 8px 0;border-top:1px solid #d5dad4;vertical-align:top;overflow-wrap:anywhere}td:first-child{font-weight:500}a{color:#6e3fa3}table{border-collapse:collapse;width:100%}</style></head>
+<body><h1>Data status</h1><p>Asks every public source for real data around Asheville, live, from your browser. <a href="./">Back to Traverse</a></p><p id="s" role="status">Checking</p><table id="t"></table><script src="check.js"></script></body></html>

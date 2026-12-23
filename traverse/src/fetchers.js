@@ -131,5 +131,5 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
 export async function gaugeMarks(bbox) {
   const { features } = await loadSource("gauges", { bbox }), out = [];
   for (const f of features.filter((x) => x.properties.stage_ft != null).slice(0, 8)) { const j = await get(`https://api.water.noaa.gov/nwps/v1/gauges/${f.properties.id}`, "json", "NOAA").catch(() => null); if (!j) continue; const c = j.flood?.categories || {}, top = (j.flood?.crests?.historic || []).filter((h) => h.stage > 0 && !h.olddatum).sort((a, b) => b.stage - a.stage)[0], m = []; const now = f.properties.stage_ft, add = (label, s) => { if (s > now) m.push({ label, stage: s, rise: (s - now) * 0.3048 }); }; add("Flood stage", c.minor?.stage); add("Major flood", c.major?.stage); if (top) add(`Record, ${top.occurredTime.slice(0, 4)}`, top.stage); if (m.length) out.push({ name: j.name, id: j.lid, now, at: f.geometry.coordinates, marks: m, crest: top }); }
-  return out.sort((a, b) => b.marks.length - a.marks.length || (b.crest?.stage || 0) - (a.crest?.stage || 0));
+  return out.sort((a, b) => (b.crest?.flow || 0) - (a.crest?.flow || 0)); // biggest river first
 }

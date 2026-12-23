@@ -36,8 +36,8 @@ export async function loadDem(bbox, onStep) {
   return { g, dem, cell: g.dy[g.h >> 1] };
 }
 
-// Wooded land from the National Land Cover Database (30 m), read from its map colors. null outside the lower 48.
-const WOODS = new Set([0x68ab5f, 0x1c5f2c, 0xb5c58f, 0xb8d9eb]); // deciduous, evergreen, mixed forest, woody wetland
+// Woods, marsh and open water from the National Land Cover Database (30 m), read from its map colors. null outside the lower 48.
+const WOODS = new Set([0x68ab5f, 0x1c5f2c, 0xb5c58f, 0xb8d9eb, 0x6c9fb8, 0x466b9f]); // deciduous, evergreen, mixed forest, woody wetland, marsh, open water
 export async function loadWoods(g) {
   const b = X.gridBbox(g); if (b[0] < -124.7 || b[2] > -67 || b[1] < 24.6 || b[3] > 49.3) return null; const M = Math.PI * X.A, res = (2 * M) / (256 * 2 ** g.z), k = Math.max(1, Math.round(30 / (res * Math.cos((b[1] * Math.PI) / 180)))), w = Math.ceil(g.w / k), h = Math.ceil(g.h / k), x0 = g.x0 * res - M, y1 = M - g.y0 * res;
   const u = `https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:3857&bbox=${x0},${y1 - h * k * res},${x0 + w * k * res},${y1}&width=${w}&height=${h}&format=image/png`;
@@ -78,6 +78,16 @@ const ringArea2 = (r) => { let s = 0; for (let i = 1; i < r.length; i++) s += r[
 const raw = (f) => f.loadGeometry().map((l) => l.map((p) => [p.x, p.y]));
 const polys = (rings) => { const out = []; for (const r of rings) { if (r.length < 4) continue; if (ringArea2(r) > 0 || !out.length) out.push([r]); else out[out.length - 1].push(r); } return out; };
 const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "track"]);
+
+// Every mapped water body near the area, so the sea, lakes and wide rivers are never mistaken for dry or flooded land.
+export async function loadWater(bbox) {
+  const out = [], N = 256 * 2 ** 14; for (const { x, y, t } of await tilesFor(padBox(bbox))) { const a = t.layers.water; if (!a) continue; const k = 256 / a.extent; for (let i = 0; i < a.length; i++) { const f = a.feature(i), c = f.properties.class; if (c === "swimming_pool") continue; for (const poly of polys(raw(f))) out.push({ geometry: { type: "Polygon", coordinates: poly.map((r) => r.map((q) => [((x * 256 + q[0] * k) / N) * 360 - 180, X.yToLat(y * 256 + q[1] * k, 14)])) }, properties: { class: c } }); } } return out;
+}
+const MAIN = new Set(["motorway", "trunk", "primary", "secondary"]);
+async function exitsOf(bbox, onStep) { // where main roads cross the edge of the area
+  const out = [], e = 2e-6, on = (c) => Math.abs(c[0] - bbox[0]) < e || Math.abs(c[0] - bbox[2]) < e || Math.abs(c[1] - bbox[1]) < e || Math.abs(c[1] - bbox[3]) < e;
+  for (const f of await streets("roads", bbox, onStep)) if (MAIN.has(f.properties.class)) { const c = f.geometry.coordinates; for (const q of [c[0], c[c.length - 1]]) if (on(q) && !out.some((o) => Math.hypot(o.geometry.coordinates[0] - q[0], o.geometry.coordinates[1] - q[1]) < 3e-4)) out.push({ type: "Feature", geometry: { type: "Point", coordinates: q }, properties: { name: f.properties.name, class: f.properties.class } }); } return out;
+}
 
 async function streets(id, bbox, onStep) {
   const S = SOURCES[id], work = id === "rivers" || id === "streams" ? padBox(bbox) : bbox, tiles = await tilesFor(work, onStep), out = [], seen = new Set(), N = 256 * 2 ** 14;
@@ -120,15 +130,16 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
   const S = SOURCES[id]; if (!S) throw new Trouble("That dataset isn't in the catalog.");
   if (S.need === "area" && S.bounds && (bbox[2] < S.bounds[0] || bbox[0] > S.bounds[2] || bbox[3] < S.bounds[1] || bbox[1] > S.bounds[3])) throw new Trouble(`${S.name} doesn't cover this area. Source: ${S.by}.`);
   if (S.arc) {
-    const r = await arcgis(S.arc, { bbox: S.need === "area" ? bbox : null, where: S.where, fields: S.fields, simplify: S.simplify, who: S.by, onStep }); let fs = r.features.filter((f) => f.geometry).map(rename(S));
+    const r = await arcgis(S.arc, { bbox: S.need === "area" ? bbox : null, where: S.where, fields: S.fields, simplify: S.simplify, who: S.by, onStep, max: S.max }); let fs = r.features.filter((f) => f.geometry).map(rename(S));
     if (id === "bridges") { const st = { A: "open", B: "open, posting recommended", D: "open, temporary supports", E: "open, temporary structure", G: "new, not yet open", K: "closed", P: "posted for load", R: "posted for other limits" }; const u = new Map(); for (const f of fs) { const p = f.properties, k = p.structure_id; if (u.has(k)) continue; for (const c of ["name", "crosses"]) p[c] = p[c]?.trim() || null; u.set(k, f); p.status = st[p.status_code] || null; p.over_water = /RIVER|CREEK|\bCR\b|BRANCH|\bBR\b|STREAM|LAKE|FORK|SWANNANOA|FRENCH BROAD|WATER/i.test(p.crosses || "") ? 1 : 0; delete p.status_code; } fs = [...u.values()]; }
     if (id === "landslides") for (const f of fs) { const h = f.properties.hit; f.properties.hit = h === "NONE" ? "nothing built" : h === "UNCLEAR" ? "unclear" : h?.toLowerCase() || null; }
     if (id === "femaflood") for (const f of fs) f.properties.meaning = /FLOODWAY/i.test(f.properties.detail || "") ? "Floodway" : f.properties.special_hazard_area === "T" ? "1% chance each year" : "0.2% chance each year";
     return { features: fs, cut: r.cut };
   }
+  if (id === "exits") return { features: await exitsOf(bbox, onStep) };
   if (S.by === SOURCES.buildings.by) { const features = await streets(id, bbox, onStep); return { features }; }
   switch (id) {
-    case "quakes": { const d = new Date(Date.now() - params.days * 864e5).toISOString(), j = await get(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=15000&starttime=${d}&minmagnitude=${params.minmag}`, "json", S.by); return { features: j.features.filter((f) => f.geometry).map((f) => pt(f.geometry.coordinates[0], f.geometry.coordinates[1], { name: f.properties.place, magnitude: f.properties.mag, depth_km: f.geometry.coordinates[2], time: iso(f.properties.time), alert: f.properties.alert, felt_reports: f.properties.felt, tsunami_flag: f.properties.tsunami })) }; }
+    case "quakes": { const d = new Date(Date.now() - params.days * 864e5).toISOString(), j = await get(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=20000&starttime=${d}&minmagnitude=${params.minmag}`, "json", S.by); return { features: j.features.filter((f) => f.geometry).map((f) => pt(f.geometry.coordinates[0], f.geometry.coordinates[1], { name: f.properties.place, magnitude: f.properties.mag, depth_km: f.geometry.coordinates[2], time: iso(f.properties.time), alert: f.properties.alert, felt_reports: f.properties.felt, tsunami_flag: f.properties.tsunami })), cut: j.features.length >= 20000 }; }
     case "alerts": { const j = await get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update", "json", S.by, { timeout: 60000 }), f = j.features.filter((x) => x.geometry); return { features: f.map((x) => ({ type: "Feature", geometry: x.geometry, properties: { name: x.properties.event, severity: x.properties.severity, urgency: x.properties.urgency, area: x.properties.areaDesc, starts: x.properties.onset, ends: x.properties.ends || x.properties.expires, headline: x.properties.headline } })), note: `${j.features.length - f.length} more active alerts cover whole counties or zones and have no drawn shape.` }; }
     case "events": { const j = await get("https://eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open&days=60", "json", S.by), last = new Map(); for (const f of j.features) { const k = f.properties.id, o = last.get(k); if (!o || f.properties.date > o.properties.date) last.set(k, f); } return { features: [...last.values()].map((f) => ({ type: "Feature", geometry: f.geometry, properties: { name: f.properties.title, category: f.properties.categories?.[0]?.title || null, last_seen: f.properties.date?.slice(0, 16).replace("T", " "), size: f.properties.magnitudeValue ?? null, size_unit: f.properties.magnitudeUnit || null } })) }; }
     case "disasters": { const j = await get("https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP", "json", S.by), ty = { EQ: "Earthquake", TC: "Cyclone", FL: "Flood", VO: "Volcano", DR: "Drought", WF: "Wildfire" }; return { features: j.features.filter((f) => f.geometry?.type === "Point").map((f) => { const p = f.properties; return pt(...f.geometry.coordinates, { name: p.name || p.htmldescription, type: ty[p.eventtype] || p.eventtype, alert: p.alertlevel, country: p.country, started: p.fromdate?.slice(0, 16).replace("T", " "), severity: p.severitydata?.severitytext || null }); }) }; }
@@ -137,9 +148,16 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
   }
   throw new Trouble(`${S.name} is a picture layer, not something to analyze.`);
 }
-// River gauges with their official thresholds: gives the flood slider real marks.
+// River gauges with their official flood levels. The rise for each level is measured from the river's typical
+// height over the past year, not today's, so "Major flood" means the same thing on a dry day and mid-flood.
+const middle = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
 export async function gaugeMarks(bbox) {
-  const { features } = await loadSource("gauges", { bbox }), out = [];
-  for (const f of features.filter((x) => x.properties.stage_ft != null).slice(0, 8)) { const j = await get(`https://api.water.noaa.gov/nwps/v1/gauges/${f.properties.id}`, "json", "NOAA").catch(() => null); if (!j) continue; const c = j.flood?.categories || {}, top = (j.flood?.crests?.historic || []).filter((h) => h.stage > 0 && !h.olddatum).sort((a, b) => b.stage - a.stage)[0], m = []; const now = f.properties.stage_ft, add = (label, s) => { if (s > now) m.push({ label, stage: s, rise: (s - now) * 0.3048 }); }; add("Flood stage", c.minor?.stage); add("Major flood", c.major?.stage); if (top) add(`Record, ${top.occurredTime.slice(0, 4)}`, top.stage); if (m.length) out.push({ name: j.name, id: j.lid, now, at: f.geometry.coordinates, marks: m, crest: top }); }
+  const { features } = await loadSource("gauges", { bbox }), day = (t) => new Date(t).toISOString().slice(0, 10), out = [];
+  await Promise.all(features.filter((x) => x.properties.stage_ft != null).slice(0, 8).map(async (f) => {
+    const j = await get(`https://api.water.noaa.gov/nwps/v1/gauges/${f.properties.id}`, "json", "NOAA").catch(() => null); if (!j) return; const now = f.properties.stage_ft, c = j.flood?.categories || {}, top = (j.flood?.crests?.historic || []).filter((h) => h.stage > 0 && !h.olddatum).sort((a, b) => b.stage - a.stage)[0];
+    let typical = null; if (/^\d{8,15}$/.test(j.usgsId || "")) typical = await get(`https://api.waterdata.usgs.gov/ogcapi/v0/collections/daily/items?f=json&monitoring_location_id=USGS-${j.usgsId}&parameter_code=00065&statistic_id=00003&time=${day(Date.now() - 365 * 864e5)}/${day(Date.now())}&limit=500&skipGeometry=true&properties=value,time`, "json", "USGS").then((r) => { const v = r.features.map((q) => +q.properties.value).filter(isFinite); return v.length > 60 ? middle(v) : null; }).catch(() => null);
+    if (typical === null) { if (/^no.flooding$/i.test(f.properties.category || "")) typical = now; else return; } // no safe baseline: offer nothing rather than a wrong number
+    const m = [], add = (label, st) => { if (st > typical + 0.5) m.push({ label, stage: st, rise: (st - typical) * 0.3048 }); }; if (now > typical + 1.5) add("Right now", now); if (f.properties.forecast_ft > Math.max(now, typical) + 1.5) add("Forecast", f.properties.forecast_ft); add("Flood stage", c.minor?.stage); add("Major flood", c.major?.stage); if (top) add(`Record, ${top.occurredTime.slice(0, 4)}`, top.stage);
+    if (m.length) out.push({ name: j.name, id: j.lid, now, typical, at: f.geometry.coordinates, marks: m, crest: top }); }));
   return out.sort((a, b) => (b.crest?.flow || 0) - (a.crest?.flow || 0)); // biggest river first
 }

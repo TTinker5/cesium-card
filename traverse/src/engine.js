@@ -216,6 +216,15 @@ export function floodDepth(H, dem, rise) {
   return d;
 }
 
+// Water depth when the sea stands `rise` metres above average sea level. Only low ground with an unbroken
+// low path back to the sea floods; a low spot behind high ground stays dry.
+export function seaDepth(g, dem, sea, rise) {
+  const { w, h } = g, d = new Float32Array(w * h), q = new Int32Array(w * h); let n = 0; const seen = new Uint8Array(w * h);
+  for (let k = 0; k < sea.length; k++) if (sea[k]) { seen[k] = 1; q[n++] = k; }
+  for (let t = 0; t < n; t++) { const k = q[t], x = k % w, y = (k / w) | 0; for (let b = Math.max(0, y - 1); b <= Math.min(h - 1, y + 1); b++) for (let a = Math.max(0, x - 1); a <= Math.min(w - 1, x + 1); a++) { const c = b * w + a; if (seen[c] || !(dem[c] <= rise)) continue; seen[c] = 1; d[c] = Math.max(0.01, rise - dem[c]); q[n++] = c; } }
+  return d;
+}
+
 // Burn features into a mask: lines touch every cell they cross; polygons fill cell centres.
 export function burn(g, feats, opt = {}) {
   const m = new Uint8Array(g.w * g.h);

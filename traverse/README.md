@@ -41,4 +41,4 @@ This is a screening tool. The flood step raises every river by one amount and ha
 Third-party data keeps its own license; the app shows it with each layer. Street data: (c) OpenStreetMap contributors (ODbL), (c) OpenMapTiles, served by OpenFreeMap.
 
 ## The opening globe
-Sunlight and night are drawn for the current minute (NASA Blue Marble and Black Marble 2016, no clouds). The past 24 hours of earthquakes of magnitude 2.5 and up (USGS) replay on top in 26 seconds.
+Sunlight and night are drawn for the current minute (NASA Blue Marble and Black Marble 2016, no clouds).

@@ -1,4 +1,4 @@
-// The opening globe: sunlight and city lights as they are this minute, and the past day's earthquakes replayed on top.
+// The opening globe: sunlight and city lights as they are this minute.
 const gibs = (layer, w, time) => `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}${time ? "&TIME=" + time : ""}&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=${w}&HEIGHT=${w / 2}&FORMAT=image/jpeg`;
 export const heroUrls = (w) => ({ day: gibs("BlueMarble_ShadedRelief_Bathymetry", w), night: gibs("VIIRS_Black_Marble", w, "2016-01-01") });
 const D = Math.PI / 180;
@@ -13,7 +13,3 @@ export function capCanvas(south, img, night, lit) {
   for (let j = 0; j < HH; j++) for (let i = 0; i < W; i++) { const o = (j * W + i) * 4, lat = (south ? -85 - (5 * j) / HH : 90 - (5 * j) / HH) * D, lon = ((i / W) * 360 - 180 - s.lon) * D, L = Math.max(0, Math.sin(lat) * sl + Math.cos(lat) * cl * Math.cos(lon)), n = lit ? 1 - Math.min(1, L * 5) : 0, k = lit ? Math.min(1, L * 5 + 0.3) : 1; for (let q = 0; q < 3; q++) out.data[o + q] = Math.min(255, (a[o + q] * (1 - n) + (b ? b[o + q] * 3 : 0) * n) * k); out.data[o + 3] = 255; }
   g.putImageData(out, 0, 0); return c;
 }
-export async function dayQuakes() { const r = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson"); if (!r.ok) throw new Error("feed"); return (await r.json()).features.filter((f) => f.geometry && f.properties.mag != null).map((f) => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], mag: f.properties.mag, place: f.properties.place || "at sea", t: f.properties.time })).sort((a, b) => a.t - b.t); }
-export const LOOP = 26000, HOLD = 5000;
-// How each quake looks at a moment of the replay: 24 hours pass in 26 seconds, then the whole day holds before it starts again.
-export function pulse(q, ms, t0, now) { const at = Math.max(0, Math.min(1, (q.t - t0) / (now - t0))) * LOOP, age = ms % (LOOP + HOLD) - at, life = 1500 + q.mag * 350; if (age < 0) return { dot: 0.16, ring: 0, k: 0 }; const k = Math.min(1, age / life); return { dot: 0.62 + 0.38 * Math.max(0, 1 - age / 2500), ring: k < 1 ? (1 - k) ** 1.3 : 0, k: 1 - (1 - k) ** 2 }; }

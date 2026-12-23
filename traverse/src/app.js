@@ -68,7 +68,7 @@ async function pass() {
       if (R.kind === "vector") { R.L ||= draw.vectorLayer(R.features); if (R.reach || s.op === "close") s.style.by ??= R.color; } else if (R.kind === "raster" && (!r.L || r.L.R !== R || r.ramp !== s.style.ramp)) { r.L = draw.rasterLayer(R, s.style); r.ramp = s.style.ramp; }
       if (R.kind === "vector" && !R.ground && wantsBlocks(s, R)) R.ground = await call("heights", { area: doc.place.bbox, pts: R.features.map((f) => X.centre(f.geometry)) });
     } catch (e) { if (e.lost && lostN++ < 3) { for (const q of res.values()) q.key = null; dirty = true; r.status = "wait"; return r; } r.status = "error"; r.key = key; r.final = false; r.err = e.message; r.account = e.account; if (!e.known) console.error(e); }
-    if (r.status === "done") styleOf(s, r); row(s.id); syncMap(); if (sel === s.id && !feat && !$("#side").contains(document.activeElement)) renderSide(); return r;
+    if (r.status === "done") styleOf(s, r); row(s.id); syncMap(); if (r.status === "done" && (isAnswer(s) || s.asked || doc.steps.length < 4)) { renderAnswer(); } if (sel === s.id && !feat && !$("#side").contains(document.activeElement)) renderSide(); return r;
   }
   const me = runNo; await Promise.all(doc.steps.map(run1)); if (me === runNo) { if (!dirty) { prune(); lostN = 0; } syncMap(); renderAnswer(); if (tableId) renderTable(); }
 }

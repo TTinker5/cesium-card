@@ -39,3 +39,6 @@ None are needed for the public catalog. Visitors can add their own Cesium ion, A
 This is a screening tool. The flood step raises every river by one amount and has no flow, levees, culverts or rain. The surge step fills low ground the sea can reach, without waves, timing or marsh friction. "Cut off" only considers roads and hospitals inside the study area. People are 2020 census residents shared out by building size, homes only where the use is known. It isn't a flood map, an engineering study or an evacuation order. Each step lists its own limits in the app.
 
 Third-party data keeps its own license; the app shows it with each layer. Street data: (c) OpenStreetMap contributors (ODbL), (c) OpenMapTiles, served by OpenFreeMap.
+
+## The opening globe
+Sunlight and night are drawn for the current minute (NASA Blue Marble and Black Marble 2016, no clouds). The past 24 hours of earthquakes of magnitude 2.5 and up (USGS) replay on top in 26 seconds.

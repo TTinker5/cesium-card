@@ -30,7 +30,7 @@ None are needed for the public catalog. Visitors can add their own Cesium ion, A
 
 ## What has been checked
 
-`npm test` compares the engine with reference tools (PROJ, GDAL, SciPy, Shapely, NetworkX, pysheds) and hand-worked cases; the last results are in `tests/results.json`, which the app shows under "Can I trust the numbers?". `node tests/parse.mjs` checks 74 requests, including ones that should be refused. There is no automatic test against live data: the services change, so `sources.html` checks them on demand.
+`npm test` compares the engine with reference tools (PROJ, GDAL, SciPy, Shapely, NetworkX, pysheds) and hand-worked cases; the last results are in `tests/results.json`, which the app shows under "Can I trust the numbers?". `node tests/parse.mjs` checks 89 requests, including ones that should be refused. There is no automatic test against live data: the services change, so `sources.html` checks them on demand.
 
 ## Limits
 

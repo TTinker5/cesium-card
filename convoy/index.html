@@ -49,6 +49,7 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 #credits .cesium-widget-credits{position:static;display:inline}#credits{display:inline-block;vertical-align:middle;margin-left:10px}#credits .cesium-credit-logoContainer,#credits .cesium-credit-textContainer{display:inline}#credits a{color:#dfe3e6}#credits img{height:18px;vertical-align:middle}
 #pick{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:4px;overflow:hidden;margin:0 0 16px}#pick a{color:var(--ink);text-decoration:none;font-weight:600;text-align:center;min-height:46px;padding:11px 8px}#pick a:hover{background:#eef0f1}#pick a[aria-current]{background:var(--ink);color:#fff}#pick a:focus-visible{outline-offset:-4px}
 #meds{list-style:none;margin:0;padding:0}#meds button{width:100%;text-align:left;font-weight:500;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;display:flex;justify-content:space-between;gap:12px}#meds span:last-child{flex:none;color:var(--mute);white-space:nowrap}
+#srcList{list-style:none;margin:0 0 8px;padding:0;overflow-wrap:anywhere}#srcList li{border-top:1px solid var(--line);padding:10px 0}#srcList b{font-weight:600;display:block}#srcList a{color:var(--ink);display:inline-block;padding:3px 0}#srcList p{margin:0}
 #work{height:6px;background:var(--line);margin:8px 0}#work i{display:block;height:100%;width:0;background:var(--route)}
 [hidden]{display:none!important}
 @media(max-width:700px){
@@ -98,6 +99,9 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
   <button class="link" id="replay">Replay the build</button> <a id="other" style="color:var(--ink);font-weight:500;margin-left:16px;display:inline-block;padding:11px 0"></a>
  </section>
 
+ <details id="sources"><summary class="mute" style="cursor:pointer;padding:10px 0">Sources</summary>
+  <ul id="srcList"></ul>
+ </details>
  <details id="settings"><summary class="mute" style="cursor:pointer;padding:10px 0">Map settings</summary>
   <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
   <input type="password" id="tok" autocomplete="off">
@@ -427,7 +431,7 @@ async function setGoogle(want){
  if(want&&!googleRoute)googleRoute=groundRoute(C.ClassificationType.CESIUM_3D_TILE);
  if(google)google.show=want;if(googleRoute)googleRoute.prim.show=want;if(route)route.prim.show=!want;if(osm)osm.show=!want;
  if(!want&&google&&small)google.trimLoadedTiles();
- clipGoogle();say(want?'Shown inside the corridor only. View only, never part of the download.':googleHint());
+ if($('sources').open)sources();clipGoogle();say(want?'Shown inside the corridor only. View only, never part of the download.':googleHint());
 }
 const googleHint=()=>hasTerrain?'':'Needs a Cesium ion token. Add one under Map settings.';
 $('g3d').disabled=true;$('g3d').onchange=()=>setGoogle($('g3d').checked);
@@ -529,7 +533,7 @@ let sizeT;function size(){clearTimeout(sizeT);for(const [k,n] of [['kmzS','KMZ']
 /* ---------- panel ---------- */
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 const plural=(n,a,b=a+'s')=>`${n.toLocaleString('en-US')} ${n===1?a:b}`;
-function panel(){
+function panel(){if($('sources').open)sources();
  $('widthV').textContent=width+' m';$('street').textContent=`${(LEN/1000).toFixed(1)} km ${SCN.trip}. ${Math.round(D.check.within10*100)}% of it is within 10 m of an Army basemap road.`;$('vehV').textContent=mm(veh);
  const B=D.bridges.filter(b=>b.d<=width),F=D.fuel?.filter(f=>f.d<=width),close=B.filter(issue).sort((a,b)=>a.s-b.s),miss=B.filter(missing).length;
  $('checkT').textContent=close.length?`Check ${plural(close.length,'bridge')} on the route`:'No problem bridges on the route';
@@ -550,6 +554,23 @@ function panel(){
   if(gone){const b=el('button','Try again','link');b.style.gridColumn='2/4';b.onclick=async()=>{b.disabled=true;b.textContent='Trying…';try{D[k]=await PLACES[k].load();prep(D[k]);pins=[];stems.removeAll();dots.removeAll();labels.removeAll();await buildPins();panel();size()}catch{b.disabled=false;b.textContent='Still no answer. Try again'}};r.append(b)}
   return r}));
 }
+/* What this scenario reads, and what happened when it did */
+function sources(){
+ const day=retrieved.slice(0,10),read=ok=>!D?'Read when you build the package':ok?(window.CONVOY_DATA?'From the saved snapshot, read ':'Read ')+day:'Did not respond, so not in the package',osmLink='https://www.openstreetmap.org/copyright';
+ const place={fuel:()=>D&&D.fuelFrom!=='OpenStreetMap'?['Releasable Basemap Tiles','https://www.agc.army.mil/','Used because OpenStreetMap did not respond. ODbL 1.0',D.fuel]:['OpenStreetMap, through Overpass',osmLink,'\u00a9 OpenStreetMap contributors, ODbL 1.0',D?.fuel],
+  hospitals:()=>['USGS The National Map, structures',USGS+'49','Public domain',D?.hospitals],ems:()=>['USGS The National Map, structures',USGS+'51','Public domain',D?.ems],
+  helipads:()=>['FAA aviation facilities, published by USDOT',FAA.replace('/query',''),'Public domain',D?.helipads]};
+ const rows=[['Roads, rail, water, buildings, military installations','Releasable Basemap Tiles, Army Geospatial Center','https://www.agc.army.mil/','Includes OpenStreetMap and Overture Maps data, ODbL 1.0',read(true)],
+  ['Route','OpenStreetMap, routed with '+(SCN===SCENARIOS.vip?'OSRM':'OSRM and Valhalla'),osmLink,'\u00a9 OpenStreetMap contributors, ODbL 1.0','Fixed sample route, saved 2026-12-23'],
+  ['Bridges and clearances','National Bridge Inventory, USDOT and FHWA',NBI.replace('/query',''),'Public domain',read(true)],
+  ...SCN.places.map(k=>{const [n,u,l,ok]=place[k]();return [PLACES[k].name,n,u,l,read(ok)]}),
+  ['Imagery','USGS The National Map','https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer','Public domain','Map background only, not in the package']];
+ if(hasTerrain)rows.push(['Terrain','Cesium World Terrain','https://cesium.com/platform/cesium-ion/content/cesium-world-terrain/','Cesium ion terms','Map view only, not in the package']);
+ if(osm)rows.push(['3D buildings outside the package','Cesium OSM Buildings','https://cesium.com/platform/cesium-ion/content/cesium-osm-buildings/','\u00a9 OpenStreetMap contributors, ODbL 1.0','Map view only, not in the package']);
+ if(googleOn&&google)rows.push(['Photorealistic 3D','Google Photorealistic 3D Tiles','https://developers.google.com/maps/documentation/tile/3d-tiles','Google Maps Platform terms','Map view only, not in the package']);
+ $('srcList').replaceChildren(...rows.map(([what,name,url,lic,state])=>{const li=el('li'),a=el('a',name);a.href=url;a.target='_blank';a.rel='noopener';li.append(el('b',what),a,el('p',lic+'. '+state+'.','mute'));return li}));
+}
+$('sources').ontoggle=()=>{if($('sources').open)sources()};dressed.then(()=>$('sources').ontoggle());
 function info(p){const o=p.o,rows=p.kind==='bridges'?[['Carries',o.on],['Crosses',o.over],['Clearance beneath',under(o)?mm(under(o)):missing(o)?'Not on record':'Not over a road'],['Clearance on deck',above(o)?mm(above(o)):o.ovr?'No limit recorded':'Not on record'],['Operating rating',o.load?o.load+' tonnes':'Not on record'],['Status',{A:'Open',K:'Listed closed',P:'Load posted',B:'Posting recommended',D:'Open, temporary shoring',E:'Open, temporary structure',G:'New, not yet open',R:'Posted, other restriction'}[o.status]||'Not on record'],['Inspected',insp(o.insp)]]:p.kind==='helipads'?[['FAA ID',o.id],['Status',o.status],['Use',o.use],['Elevation',o.elev_ft===null?'Not recorded':Math.round(o.elev_ft)+' ft'],['Place',o.address]]:p.kind!=='fuel'?[['Address',o.address||'Not recorded']]:[['Diesel',o.diesel||'Not recorded'],['Heavy vehicles',o.hgv||'Not recorded'],['Hours',o.hours||'Not recorded'],['Canopy limit',o.maxheight||'Not recorded']];
  if(p.kind==='bridges'&&onRoute(o))rows.unshift([SCN.who+' likely',{over:'crosses it',under:'passes beneath'}[side(o)]||'unclear, check']);
  if(p.kind==='bridges'&&onRoute(o))rows.unshift([SCN.who+' is on',LEGS[LEGS.findLastIndex(l=>o.s>=l[0])][1]]);

@@ -33,4 +33,5 @@ export const STARTERS = [
 ];
 export const TABS = [["space", "Space"], ["live", "Live Earth"], ["see", "See it in 3D"], ["town", "Around town"], ["if", "What if"]];
 // Once a place is chosen but nothing has run yet.
+export const HERE_WIDE = [["Earthquakes in the past 30 days", "Magnitude 4 and up"], ["Wildfires right now", "U.S. only"], ["Weather alerts", "U.S. only"], ["Disasters right now", "Storms, floods, quakes and volcanoes"], ["How many people live here?", "The latest published total"], ["City lights at night", "Seen from space"]];
 export const HERE = [["What's the weather this week?", "Highs, lows and rain"], ["When can I see the Space Station?", "Dates, times and where to look"], ["Tallest buildings", "Ranked, and shown in 3D"], ["Coffee shops", "Every one on the map"], ["How far is each school from a hospital?", "Measured and ranked"], ["Latest satellite photo", "From the last few weeks"], ["Is this place in a flood zone?", "Checks FEMA's map, U.S. only"]];

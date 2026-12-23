@@ -1,6 +1,6 @@
 // Satellites and rocket launches: where things are, when they pass over, the likely path to orbit, and the weather at liftoff.
 import { json2satrec, propagate, gstime, eciToEcf, eciToGeodetic, ecfToLookAngles, geodeticToEcf, sunPos, shadowFraction, jday } from "satellite.js";
-import { get, Trouble } from "./fetchers.js"; import SNAP from "../data/orbits.csv";
+import { get, Trouble } from "./fetchers.js"; import SNAP from "../data/orbits.csv"; import GPS from "../data/gps.csv";
 const D = Math.PI / 180, RE = 6371, COLS = "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT".split(",");
 export const GROUPS = { iss: ["the Space Station", "stations"], imaging: ["satellites that photograph the ground", "resource"], starlink: ["every Starlink satellite", "starlink"], gps: ["the GPS satellites", "gps-ops"], weather: ["weather satellites", "weather"] };
 // Earth-imaging satellites worth planning around. reach: how far to either side of its track it can look. sharp: size of the smallest detail, metres.
@@ -15,10 +15,11 @@ export async function kept(url, as, who, minutes) {
   try { const b = await get(url, "bin", who, { timeout: 25000 }), t = new TextDecoder().decode(b); if (as === "text" && !t.startsWith("OBJECT_NAME")) throw new Trouble(`${who} isn't sending new data to this connection yet. It allows one download every two hours.`); try { await C?.put(url, new Response(t, { headers: { "x-at": String(Date.now()) } })); } catch { /* full */ } return as === "json" ? JSON.parse(t) : t; } catch (e) { if (old) return read(old); if (as === "text" && /refused|403/.test(e.message)) throw new Trouble(`${who} lets each internet connection download this list once every two hours, and yours already has. Try again in a while, or look at the Space Station instead.`); throw e; }
 }
 const rows = (csv) => csv.trim().split(/\r?\n/).filter((l) => l && !l.startsWith("OBJECT_NAME")).map((l) => { const v = l.split(","), o = {}; COLS.forEach((c, i) => { o[c] = i < 3 || c === "CLASSIFICATION_TYPE" ? v[i] : +v[i]; }); return o; });
+export const savedGps = () => rows(GPS);
 export async function orbits(group) { // -> { gp, note }
   const [, g] = GROUPS[group], pick = (L) => (group === "iss" ? L.filter((o) => /^ISS \(ZARYA\)/.test(o.OBJECT_NAME)) : group === "imaging" ? L.filter((o) => EYES.some((e) => e[0].test(o.OBJECT_NAME)) && !/DEB/.test(o.OBJECT_NAME)) : L);
   try { return { gp: pick(rows(await kept(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=csv`, "text", "CelesTrak", 180))) }; }
-  catch (e) { const L = group === "iss" || group === "imaging" ? pick(rows(SNAP)) : []; if (!L.length) throw e; return { gp: L, note: `Using saved orbits that are ${((n) => (n === 1 ? "a day" : n + " days"))(Math.max(1, Math.round((Date.now() - new Date(L[0].EPOCH + "Z")) / 864e5)))} old, so times may be off by a few minutes` }; }
+  catch (e) { const L = group === "iss" || group === "imaging" ? pick(rows(SNAP)) : group === "gps" ? savedGps() : []; if (!L.length) throw e; return { gp: L, note: `Using saved orbits that are ${((n) => (n === 1 ? "a day" : n + " days"))(Math.max(1, Math.round((Date.now() - new Date(L[0].EPOCH + "Z")) / 864e5)))} old, so times may be off by a few minutes` }; }
 }
 export const satrec = (o) => json2satrec(o);
 export function where(rec, t) { const p = propagate(rec, t); if (!p?.position || !isFinite(p.position.x)) return null; const g = eciToGeodetic(p.position, gstime(t)); return { lon: ((g.longitude / D + 540) % 360) - 180, lat: g.latitude / D, km: g.height, kms: Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) }; }

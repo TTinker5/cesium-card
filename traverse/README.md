@@ -42,3 +42,5 @@ Third-party data keeps its own license; the app shows it with each layer. Street
 
 ## The opening globe
 Sunlight and night are drawn for the current minute (NASA Blue Marble and Black Marble 2016, no clouds).
+
+The GPS satellites are drawn at their positions for the current second, from orbits saved in `data/gps.csv` (CelesTrak, December 23, 2026). They are drawn far larger than life. To refresh the file, see `tools/gps.mjs`.

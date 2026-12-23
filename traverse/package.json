@@ -1,1 +1,22 @@
-{"type":"module"}
+{
+  "name": "traverse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "python3 tests/make-fixtures.py .fixtures && node tests/run.mjs .fixtures"
+  },
+  "dependencies": {
+    "@fontsource-variable/geologica": "^5.0.0",
+    "@mapbox/vector-tile": "^2.0.0",
+    "@tmcw/togeojson": "^7.0.0",
+    "@turf/buffer": "^7.0.0",
+    "@turf/intersect": "^7.0.0",
+    "d3-contour": "^4.0.0",
+    "earcut": "^3.0.0",
+    "fflate": "^0.8.0",
+    "pbf": "^4.0.0",
+    "shpjs": "^6.0.0"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

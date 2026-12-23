@@ -41,7 +41,7 @@ const WOODS = new Set([0x68ab5f, 0x1c5f2c, 0xb5c58f, 0xb8d9eb, 0x6c9fb8, 0x466b9
 export async function loadWoods(g) {
   const b = X.gridBbox(g); if (b[0] < -124.7 || b[2] > -67 || b[1] < 24.6 || b[3] > 49.3) return null; const M = Math.PI * X.A, res = (2 * M) / (256 * 2 ** g.z), k = Math.max(1, Math.round(30 / (res * Math.cos((b[1] * Math.PI) / 180)))), w = Math.ceil(g.w / k), h = Math.ceil(g.h / k), x0 = g.x0 * res - M, y1 = M - g.y0 * res;
   const u = `https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:3857&bbox=${x0},${y1 - h * k * res},${x0 + w * k * res},${y1}&width=${w}&height=${h}&format=image/png`;
-  const p = pngColors(await get(u, "bin", "The land cover service")), m = new Uint8Array(g.w * g.h); let known = 0; for (const c of p.colors) if (c >= 0 && c !== 0xffffff) known++; if (known < p.colors.length * 0.5) return null;
+  const p = pngColors(await get(u, "bin", "The land cover service", { timeout: 9000 })), m = new Uint8Array(g.w * g.h); let known = 0; for (const c of p.colors) if (c >= 0 && c !== 0xffffff) known++; if (known < p.colors.length * 0.5) return null;
   for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (WOODS.has(p.colors[Math.floor(j / k) * p.w + Math.floor(i / k)])) m[j * g.w + i] = 1; return m;
 }
 
@@ -57,6 +57,13 @@ async function tilesFor(bbox, onStep) {
     const k = x + "/" + y; if (!tileCache.has(k)) { tileCache.set(k, get(url.replace("{z}", Z).replace("{x}", x).replace("{y}", y), "bin", "The street data service", { empty: true }).catch((e) => { tileCache.delete(k); throw e; })); if (tileCache.size > 400) tileCache.delete(tileCache.keys().next().value); }
     const b = await tileCache.get(k); onStep?.(++n / list.length); return { x, y, t: b && b.byteLength ? new VectorTile(new Pbf(new Uint8Array(b))) : { layers: {} } };
   });
+}
+// Towns and neighborhoods to label the photo with, biggest first and kept apart.
+export async function loadNames(b) {
+  tileUrl ||= get("https://tiles.openfreemap.org/planet", "json", "The street data service").then((j) => j.tiles[0]).catch((e) => { tileUrl = null; throw e; }); const url = await tileUrl, wide = b[2] - b[0], Z = Math.max(6, Math.min(12, Math.round(Math.log2(360 / wide)) + 1)), n = 2 ** Z, out = [], seen = new Set();
+  const rank = { city: 0, town: 1, village: 2, suburb: 3, hamlet: 4, quarter: 4, neighbourhood: 5, island: 3 }; const list = []; for (let x = Math.floor(X.lonToX(b[0], Z) / 256); x <= Math.min(n - 1, Math.floor(X.lonToX(b[2], Z) / 256)); x++) for (let y = Math.floor(X.latToY(b[3], Z) / 256); y <= Math.floor(X.latToY(b[1], Z) / 256); y++) list.push([x, y]);
+  await pool(list.slice(0, 16), 6, async ([x, y]) => { const q = await get(url.replace("{z}", Z).replace("{x}", x).replace("{y}", y), "bin", "The street data service", { empty: true }); if (!q?.byteLength) return; const L = new VectorTile(new Pbf(new Uint8Array(q))).layers.place; if (!L) return; for (let i = 0; i < L.length; i++) { const f = L.feature(i), p = f.properties, name = p["name:en"] || p.name, r = rank[p.class]; if (!name || r === undefined || f.type !== 1) continue; const c = raw(f)[0][0], lon = X.xToLon(x * 256 + (c[0] * 256) / L.extent, Z), lat = X.yToLat(y * 256 + (c[1] * 256) / L.extent, Z); if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3] || seen.has(name)) continue; seen.add(name); out.push({ name, lon, lat, r: r + (p.rank || 9) / 100 }); } });
+  const tall = b[3] - b[1], keep = []; for (const p of out.sort((a, c) => a.r - c.r)) if (keep.length < 16 && !keep.some((k) => Math.abs(k.lon - p.lon) < wide / 5 && Math.abs(k.lat - p.lat) < tall / 12)) keep.push(p); return keep;
 }
 // Clip a line to a box; returns pieces.
 export function clipLine(p, x0, y0, x1, y1) {

@@ -19,6 +19,7 @@ export function createView3D(el, creditEl, cb) {
 
   const spec = (s) => { const p = new C.UrlTemplateImageryProvider({ url: s.tpl, maximumLevel: s.maxZ, minimumLevel: s.bbox && s.minZ ? s.minZ : 0, rectangle: s.bbox ? C.Rectangle.fromDegrees(...s.bbox) : undefined, credit: s.credit, enablePickFeatures: false }); p.errorEvent.addEventListener((e) => { e.retry = e.timesRetried < 1 && !(e.error?.statusCode === 404); }); return new C.ImageryLayer(p); };
   let base = [];
+  let nameSet = null; function names(list) { if (nameSet) scene.primitives.remove(nameSet); nameSet = null; if (list.length) { nameSet = scene.primitives.add(new C.LabelCollection({ scene })); for (const p of list) nameSet.add({ position: C.Cartesian3.fromDegrees(p.lon, p.lat, 0), text: p.name, font: `600 ${p.r < 2 ? 30 : 25}px Geologica, sans-serif`, scale: 0.5, fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString("#1c2321").withAlpha(0.85), outlineWidth: 6, style: C.LabelStyle.FILL_AND_OUTLINE, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.CENTER, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: 2e5, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 1.2e5) }); } redraw(); }
   function setBasemap(id) { base.forEach((l) => il.remove(l)); base = BASE[id].specs.map((s, i) => { const l = spec(s); if (s.mute) { l.saturation = 0.35; l.brightness = 1.02; } il.add(l, i); return l; }); redraw(); }
 
   // A picture layer painted on demand from features or cells.
@@ -99,7 +100,7 @@ export function createView3D(el, creditEl, cb) {
   if (!coarse) { let t = 0; h.setInputAction((e) => { const n = performance.now(); if (n - t < 60) return; t = n; cb.hover?.(at(e.endPosition.x, e.endPosition.y)); }, C.ScreenSpaceEventType.MOUSE_MOVE); }
   cam.percentageChanged = 0.05; cam.changed.addEventListener(() => cb.moved?.(C.Math.toDegrees(cam.heading), C.Math.toDegrees(cam.pitch), cam.positionCartographic.height > 2.5e6)); globe.tileLoadProgressEvent.addEventListener((n) => cb.loading?.(n));
   const orbit = (heading, pitch) => { const c = at(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2); if (!c) return cam.flyTo({ destination: cam.positionWC, orientation: { heading, pitch, roll: 0 }, duration: 0.6 }); const p = C.Cartesian3.fromDegrees(c[0], c[1], globe.getHeight(C.Cartographic.fromDegrees(...c)) || 0), r = C.Cartesian3.distance(p, cam.positionWC); cam.flyToBoundingSphere(new C.BoundingSphere(p, 1), { offset: new C.HeadingPitchRange(heading, pitch, r), duration: 0.7 }); };
-  return { kind: "3d", viewer, setBasemap, setLayers, outline, highlight, draft, flyTo, viewBox, redraw, at,
+  return { kind: "3d", viewer, names, setBasemap, setLayers, outline, highlight, draft, flyTo, viewBox, redraw, at,
     north: () => orbit(0, cam.pitch), tilt: () => orbit(cam.heading, cam.pitch < deg(-75) ? deg(-42) : deg(-89.9)), zoom: (d) => { const a = altitude(); d > 0 ? cam.zoomIn(a * 0.4) : cam.zoomOut(a * 0.6); redraw(); },
     compare: (id, x) => { split = id; scene.splitPosition = x ?? 0.5; for (const o of live.values()) apply(o, o.q); redraw(); },
     snapshot: () => { scene.requestRender(); scene.render(); return scene.canvas.toDataURL("image/jpeg", 0.86); }, ion: (t) => { C.Ion.defaultAccessToken = t || C.Ion.defaultAccessToken; }, resize: () => { viewer.resize(); redraw(); },

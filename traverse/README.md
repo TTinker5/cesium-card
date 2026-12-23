@@ -28,8 +28,12 @@ It's a static site: serve the folder with anything. `?flat` forces the flat map.
 
 None are needed for the public catalog. Visitors can add their own Cesium ion, ArcGIS or Claude key under More > Accounts and keys. Keys stay in that browser, go only to the host they were saved for, and are never put in links or files. Never commit one here.
 
+## What has been checked
+
+`npm test` compares the engine with reference tools (PROJ, GDAL, SciPy, Shapely, NetworkX, pysheds) and hand-worked cases; the last results are in `tests/results.json`, which the app shows under "Can I trust the numbers?". `node tests/parse.mjs` checks 70 requests, including ones that should be refused. There is no automatic test against live data: the services change, so `sources.html` checks them on demand.
+
 ## Limits
 
-This is a screening tool. The flood step raises every river by one amount and has no flow, levees, culverts or rain. It isn't a flood map, an engineering study or an evacuation order. Each step lists its own limits in the app.
+This is a screening tool. The flood step raises every river by one amount and has no flow, levees, culverts or rain. The surge step fills low ground the sea can reach, without waves, timing or marsh friction. People are 2020 census residents shared out by building size. It isn't a flood map, an engineering study or an evacuation order. Each step lists its own limits in the app.
 
 Third-party data keeps its own license; the app shows it with each layer. Street data: (c) OpenStreetMap contributors (ODbL), (c) OpenMapTiles, served by OpenFreeMap.

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convoy data package: Fort Belvoir to Fort McNair</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+<style>
+:root{--ink:#14171a;--mute:#5a636b;--line:#d9dde0;--paper:#fff;--route:#ff6a13;--bad:#d21f2b;--gap:#8a5a00;--fuel:#0784a5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#0b0d0f;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+#globe{position:fixed;inset:0}
+#panel{position:fixed;left:20px;top:20px;width:372px;max-height:calc(100% - 64px);overflow:auto;background:var(--paper);border-radius:6px;padding:22px 22px 18px}
+h1{font:600 31px/1.05 "Barlow Semi Condensed",Barlow,sans-serif;margin:0 0 8px}
+h2{font:600 17px/1.2 Barlow,sans-serif;margin:20px 0 6px}
+p{margin:0 0 10px}
+.mute{color:var(--mute);font-size:14px}
+button{font:600 16px/1.2 Barlow,sans-serif;min-height:46px;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:#fff;width:100%}
+button:hover{background:#eef0f1}button.go:hover{background:#30363b}
+button:disabled{opacity:.45;cursor:default}
+button.link{border:0;padding:0;min-height:44px;background:none;text-decoration:underline;font-weight:500}
+:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+label b,.row b{font-weight:600}
+output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--route)}
+input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;padding:10px;border:1px solid #8b949b;border-radius:4px;margin:4px 0 12px}
+.layer{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:24px 1fr auto;gap:2px 10px;align-items:start}
+.layer input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink)}
+.layer label{font-weight:600}
+.layer .n{font-weight:600;font-variant-numeric:tabular-nums}
+.layer p{grid-column:2/4;margin:0}
+.gap{color:var(--gap);font-size:14px}.bad{color:var(--bad);font-size:14px;font-weight:500}
+#checks{list-style:none;margin:0;padding:0}
+#checks button{width:100%;text-align:left;font-weight:500;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;display:flex;justify-content:space-between;gap:12px}
+#checks span:first-child{flex:1}
+#checks span:last-child{flex:none;color:var(--bad);font-weight:600;white-space:nowrap}
+.dl{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#card{position:fixed;right:20px;top:20px;width:300px;background:#fff;border-radius:6px;padding:16px 18px}
+#card h2{margin:0 32px 6px 0}#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px}
+#card dt{color:var(--mute)}#card dd{margin:0;text-align:right}
+#x{position:absolute;right:4px;top:4px;min-height:44px;width:44px;border:0;font-size:22px;padding:0}
+#foot{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;position:fixed;left:0;right:0;bottom:0;padding:6px 20px;background:rgba(11,13,15,.82);color:#dfe3e6;font-size:13px;line-height:1.35}
+#credits .cesium-widget-credits{position:static;display:inline}#credits{display:inline-block;vertical-align:middle;margin-left:10px}#credits .cesium-credit-logoContainer,#credits .cesium-credit-textContainer{display:inline}#credits a{color:#dfe3e6}#credits img{height:18px;vertical-align:middle}
+#work{height:6px;background:var(--line);margin:8px 0}#work i{display:block;height:100%;width:0;background:var(--route)}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ #panel{left:0;right:0;top:auto;bottom:34px;width:auto;max-height:52%;border-radius:10px 10px 0 0;padding:18px 16px}
+ #card{left:10px;right:10px;top:10px;width:auto}
+ h1{font-size:27px}#foot{padding:3px 12px;font-size:12px;line-height:1.2}#panel{bottom:52px}
+}
+</style>
+</head>
+<body>
+<div id="globe"></div>
+
+<main id="panel">
+ <section id="start">
+  <h1>Fort Belvoir to Fort McNair</h1>
+  <p>Roads, bridge clearances and fuel along 29.9 km, cut to the corridor and ready to download.</p>
+  <button class="go" id="go">Build the package</button>
+  <div id="loading" hidden><div id="work"><i></i></div><p class="mute" id="msg" role="status"></p></div>
+  <p class="mute" style="margin-top:12px">Sample route. Any router that outputs GeoJSON can replace it.</p>
+ </section>
+
+ <section id="tool" hidden>
+  <h1>Fort Belvoir to Fort McNair</h1>
+  <label class="row" for="width"><b>Distance either side of route</b><output id="widthV"></output></label>
+  <input type="range" id="width" min="100" max="1000" step="50" value="500">
+  <label class="row" for="veh"><b>Tallest vehicle</b><output id="vehV"></output></label>
+  <input type="range" id="veh" min="2.5" max="5.5" step="0.05" value="4.1">
+
+  <h2 id="checkT"></h2>
+  <ul id="checks"></ul>
+  <p class="mute" id="checkN"></p>
+
+  <h2>In the package</h2>
+  <div id="layers"></div>
+
+  <div class="dl"><button id="kmz">Phone or tablet<br><span class="mute" id="kmzS">KMZ</span></button><button id="zip">GIS workstation<br><span class="mute" id="zipS">GeoJSON</span></button></div>
+  <button class="link" id="replay">Replay the build</button>
+ </section>
+
+ <details id="settings"><summary class="mute" style="cursor:pointer;padding:10px 0">Map settings</summary>
+  <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
+  <input type="password" id="tok" autocomplete="off">
+  <label for="rbt" class="mute">RBT tile URL, .png or .pbf, with {z}/{x}/{y}</label>
+  <input type="text" id="rbt" placeholder="https://.../{z}/{x}/{y}.png" autocomplete="off">
+  <button id="apply">Save and reload</button>
+  <button class="link" id="snap" hidden>Save data for offline demo</button>
+  <p class="mute" id="setMsg" role="status"></p>
+ </details>
+</main>
+
+<aside id="card" hidden><button id="x" aria-label="Close">×</button><h2 id="cardT"></h2><dl id="cardD"></dl></aside>
+<div id="foot">Demo with public data. Not for navigation. Not an official Army product. <span id="credits"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.5.1/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.4/umd/index.js"></script>
+<!-- Optional: a saved snapshot. Missing file is fine; the app then reads the live services. -->
+<script src="convoy-data.js" onerror="void 0"></script>
+<script>
+window.ROUTE={"type":"LineString","coordinates":[[-77.16343,38.70838],[-77.16353,38.70839],[-77.16359,38.7084],[-77.16363,38.70841],[-77.16367,38.70842],[-77.16371,38.70844],[-77.16375,38.70846],[-77.16379,38.70848],[-77.16382,38.70851],[-77.16385,38.70854],[-77.16387,38.70857],[-77.16389,38.7086],[-77.1639,38.70864],[-77.16396,38.70892],[-77.16394,38.71001],[-77.16393,38.71051],[-77.16391,38.711],[-77.1639,38.71149],[-77.16389,38.71199],[-77.16386,38.71406],[-77.16386,38.71418],[-77.16386,38.71428],[-77.16386,38.7144],[-77.16386,38.7145],[-77.16387,38.71463],[-77.16388,38.71474],[-77.1639,38.71485],[-77.16392,38.71498],[-77.16395,38.71509],[-77.16398,38.71523],[-77.16403,38.71536],[-77.16407,38.71548],[-77.16412,38.7156],[-77.16419,38.71574],[-77.16425,38.71588],[-77.16431,38.71598],[-77.16439,38.7161],[-77.16447,38.71622],[-77.16454,38.71633],[-77.16463,38.71645],[-77.16474,38.71658],[-77.16485,38.71671],[-77.16496,38.71681],[-77.16507,38.71692],[-77.16518,38.71702],[-77.16531,38.71712],[-77.16543,38.71721],[-77.16555,38.7173],[-77.16568,38.71739],[-77.16578,38.71746],[-77.1659,38.71753],[-77.16602,38.7176],[-77.16616,38.71767],[-77.16693,38.71809],[-77.16797,38.71864],[-77.16819,38.71875],[-77.16889,38.71912],[-77.16908,38.71922],[-77.17129,38.72039],[-77.17156,38.72053],[-77.17175,38.72062],[-77.17196,38.72073],[-77.17217,38.72082],[-77.17239,38.72092],[-77.17263,38.72102],[-77.17286,38.7211],[-77.17308,38.72118],[-77.17329,38.72125],[-77.17346,38.72131],[-77.17364,38.72136],[-77.17384,38.72141],[-77.17408,38.72147],[-77.17428,38.72152],[-77.1745,38.72157],[-77.17775,38.72227],[-77.17825,38.72237],[-77.17926,38.72259],[-77.17945,38.72263],[-77.17966,38.72268],[-77.17985,38.72273],[-77.18006,38.72279],[-77.18027,38.72285],[-77.18045,38.72291],[-77.18064,38.72298],[-77.18083,38.72305],[-77.18102,38.72314],[-77.1812,38.72322],[-77.18138,38.7233],[-77.18155,38.7234],[-77.18171,38.72349],[-77.18188,38.7236],[-77.18205,38.7237],[-77.18221,38.72381],[-77.18236,38.72393],[-77.18251,38.72404],[-77.18265,38.72416],[-77.1828,38.72429],[-77.18353,38.72493],[-77.18494,38.72617],[-77.1861,38.72719],[-77.18677,38.72777],[-77.18714,38.7281],[-77.18736,38.7283],[-77.18802,38.72886],[-77.18813,38.72897],[-77.18825,38.72908],[-77.18835,38.72919],[-77.18845,38.72929],[-77.18857,38.72943],[-77.18865,38.72953],[-77.18873,38.72962],[-77.18879,38.72972],[-77.18887,38.72983],[-77.18895,38.72996],[-77.18902,38.73008],[-77.18908,38.7302],[-77.18915,38.73035],[-77.18922,38.73051],[-77.18927,38.73065],[-77.18931,38.73077],[-77.18935,38.73091],[-77.18939,38.73102],[-77.1896,38.73181],[-77.18964,38.73194],[-77.18966,38.73206],[-77.18969,38.7322],[-77.18971,38.73232],[-77.18973,38.73248],[-77.18974,38.73261],[-77.18975,38.73274],[-77.18975,38.73287],[-77.18975,38.73299],[-77.18975,38.7331],[-77.18975,38.73323],[-77.18968,38.73421],[-77.18966,38.73445],[-77.18942,38.73759],[-77.18938,38.73798],[-77.18938,38.73808],[-77.18936,38.73836],[-77.18933,38.73873],[-77.18927,38.73894],[-77.18925,38.73908],[-77.18923,38.73919],[-77.18922,38.73927],[-77.1892,38.73935],[-77.18918,38.73942],[-77.18916,38.73949],[-77.18913,38.73956],[-77.18909,38.73962],[-77.18905,38.73968],[-77.189,38.73975],[-77.18895,38.7398],[-77.1889,38.73985],[-77.18883,38.7399],[-77.18876,38.73994],[-77.18833,38.7402],[-77.18826,38.74025],[-77.18819,38.7403],[-77.18814,38.74035],[-77.18808,38.7404],[-77.18803,38.74046],[-77.18799,38.74051],[-77.18796,38.74056],[-77.18794,38.74062],[-77.18793,38.74067],[-77.18792,38.74073],[-77.18792,38.74078],[-77.18792,38.74084],[-77.18808,38.74206],[-77.18809,38.74213],[-77.18809,38.7422],[-77.18808,38.74227],[-77.18808,38.74236],[-77.18806,38.74245],[-77.18805,38.74253],[-77.18803,38.74262],[-77.188,38.74269],[-77.18797,38.74276],[-77.18789,38.74291],[-77.1878,38.7431],[-77.18765,38.74353],[-77.18749,38.7438],[-77.18711,38.74449],[-77.18683,38.74505],[-77.18652,38.74569],[-77.18623,38.7463],[-77.18601,38.74679],[-77.18574,38.7474],[-77.18534,38.74839],[-77.18517,38.74882],[-77.18505,38.74916],[-77.18493,38.7495],[-77.18472,38.75013],[-77.18468,38.75025],[-77.18451,38.75083],[-77.18433,38.75154],[-77.18417,38.75219],[-77.18405,38.75276],[-77.18382,38.7539],[-77.18372,38.75445],[-77.18362,38.75497],[-77.18352,38.75553],[-77.18344,38.75603],[-77.18338,38.75643],[-77.18332,38.75691],[-77.18325,38.75743],[-77.1832,38.758],[-77.18315,38.75852],[-77.18308,38.75964],[-77.18295,38.76224],[-77.18289,38.76321],[-77.18285,38.76422],[-77.18281,38.76479],[-77.18274,38.7663],[-77.18267,38.76775],[-77.18263,38.7683],[-77.1826,38.76869],[-77.18256,38.7691],[-77.18251,38.76958],[-77.18237,38.77053],[-77.18234,38.77078],[-77.18227,38.77116],[-77.18215,38.77168],[-77.18209,38.77191],[-77.18207,38.77202],[-77.18196,38.77238],[-77.18188,38.77264],[-77.18167,38.77322],[-77.18146,38.77375],[-77.18137,38.77398],[-77.1812,38.77433],[-77.18099,38.77477],[-77.18084,38.77508],[-77.18062,38.77552],[-77.18047,38.77585],[-77.18023,38.77637],[-77.18014,38.77658],[-77.18005,38.77681],[-77.17994,38.77713],[-77.17987,38.77737],[-77.17982,38.77756],[-77.17977,38.77775],[-77.17971,38.77803],[-77.17969,38.77815],[-77.17967,38.77828],[-77.17959,38.77888],[-77.17951,38.77941],[-77.17948,38.77964],[-77.17943,38.78004],[-77.17937,38.78047],[-77.17934,38.78068],[-77.17931,38.78087],[-77.17926,38.7811],[-77.17921,38.78129],[-77.17914,38.78158],[-77.17905,38.78188],[-77.17894,38.7822],[-77.17884,38.78252],[-77.17872,38.78289],[-77.17859,38.78334],[-77.17846,38.78377],[-77.17829,38.78429],[-77.17814,38.7847],[-77.17801,38.78503],[-77.17785,38.7854],[-77.17772,38.78569],[-77.17745,38.78627],[-77.17699,38.78716],[-77.17686,38.78743],[-77.17676,38.78766],[-77.17667,38.7879],[-77.17658,38.78816],[-77.1764,38.78859],[-77.17633,38.78879],[-77.17622,38.78903],[-77.17612,38.78923],[-77.17577,38.7897],[-77.17537,38.79024],[-77.17498,38.79075],[-77.17477,38.79095],[-77.17451,38.79128],[-77.17392,38.79209],[-77.17364,38.79243],[-77.17336,38.79275],[-77.17283,38.79335],[-77.17211,38.79408],[-77.17144,38.79479],[-77.17058,38.79563],[-77.16884,38.79735],[-77.16841,38.79777],[-77.16798,38.7982],[-77.16753,38.79862],[-77.16708,38.79904],[-77.16663,38.79946],[-77.16616,38.79988],[-77.16557,38.8004],[-77.16502,38.80087],[-77.16399,38.80172],[-77.16301,38.80249],[-77.16262,38.8028],[-77.16234,38.80302],[-77.16202,38.80326],[-77.16171,38.80348],[-77.16141,38.80371],[-77.1611,38.80394],[-77.16079,38.80416],[-77.16048,38.80438],[-77.16017,38.80459],[-77.15985,38.80481],[-77.15953,38.80503],[-77.15923,38.80524],[-77.1589,38.80545],[-77.15858,38.80566],[-77.15825,38.80588],[-77.15792,38.80609],[-77.15761,38.80629],[-77.15716,38.80657],[-77.15685,38.80677],[-77.15651,38.80697],[-77.15618,38.80718],[-77.15584,38.80737],[-77.15551,38.80758],[-77.15517,38.80777],[-77.15483,38.80797],[-77.15448,38.80816],[-77.15414,38.80834],[-77.15379,38.80853],[-77.15343,38.80871],[-77.15309,38.80888],[-77.14987,38.81037],[-77.14912,38.81072],[-77.14712,38.81164],[-77.14676,38.81181],[-77.14639,38.81198],[-77.14603,38.81214],[-77.14567,38.81231],[-77.1453,38.81248],[-77.14494,38.81265],[-77.14456,38.81282],[-77.1442,38.81298],[-77.14384,38.81314],[-77.14347,38.81331],[-77.14311,38.81347],[-77.14274,38.81363],[-77.14237,38.81378],[-77.142,38.81393],[-77.14163,38.81408],[-77.14126,38.81422],[-77.14079,38.81442],[-77.13927,38.81502],[-77.13808,38.8155],[-77.13744,38.81576],[-77.13581,38.81642],[-77.1347,38.81687],[-77.13445,38.81698],[-77.1342,38.81708],[-77.13396,38.81719],[-77.13371,38.8173],[-77.13347,38.81741],[-77.13324,38.81752],[-77.133,38.81764],[-77.13277,38.81776],[-77.13252,38.81789],[-77.13229,38.81801],[-77.13206,38.81814],[-77.13184,38.81827],[-77.13162,38.81839],[-77.1314,38.81853],[-77.13118,38.81866],[-77.13096,38.8188],[-77.13072,38.81896],[-77.13052,38.81909],[-77.13032,38.81923],[-77.13001,38.81945],[-77.1297,38.81968],[-77.12941,38.8199],[-77.12909,38.82015],[-77.12668,38.822],[-77.12536,38.82302],[-77.12505,38.82325],[-77.12474,38.82348],[-77.12443,38.82371],[-77.12418,38.8239],[-77.12398,38.82403],[-77.1237,38.82424],[-77.12337,38.82446],[-77.12305,38.82468],[-77.12272,38.82489],[-77.1224,38.82509],[-77.12207,38.8253],[-77.12173,38.82551],[-77.12139,38.82572],[-77.12105,38.82591],[-77.12072,38.82611],[-77.12037,38.82631],[-77.11997,38.82654],[-77.11956,38.82677],[-77.1192,38.82697],[-77.11885,38.82716],[-77.1185,38.82735],[-77.11816,38.82753],[-77.11779,38.82772],[-77.11742,38.82791],[-77.11704,38.8281],[-77.11668,38.82828],[-77.11632,38.82846],[-77.11596,38.82863],[-77.1156,38.8288],[-77.11523,38.82897],[-77.11485,38.82914],[-77.11448,38.8293],[-77.11412,38.82946],[-77.11372,38.82962],[-77.11336,38.82977],[-77.11299,38.82992],[-77.11257,38.83008],[-77.11219,38.83022],[-77.1118,38.83036],[-77.11142,38.8305],[-77.11102,38.83064],[-77.11064,38.83077],[-77.11024,38.83091],[-77.10986,38.83104],[-77.10948,38.83117],[-77.10907,38.83131],[-77.10857,38.83148],[-77.10824,38.83158],[-77.10785,38.8317],[-77.10734,38.83187],[-77.10683,38.83203],[-77.10646,38.83214],[-77.10606,38.83226],[-77.10569,38.83237],[-77.10531,38.83248],[-77.1049,38.8326],[-77.10451,38.83271],[-77.10412,38.83282],[-77.10372,38.83293],[-77.10057,38.83381],[-77.09724,38.83472],[-77.0963,38.83497],[-77.09487,38.83537],[-77.09451,38.83548],[-77.09421,38.83556],[-77.09395,38.83564],[-77.09368,38.83573],[-77.09342,38.83581],[-77.09315,38.83589],[-77.09291,38.83598],[-77.09265,38.83606],[-77.09239,38.83616],[-77.09186,38.83633],[-77.09149,38.83647],[-77.09113,38.83662],[-77.09076,38.83679],[-77.09039,38.83696],[-77.09004,38.83713],[-77.08968,38.8373],[-77.08932,38.83748],[-77.08897,38.83765],[-77.08861,38.83783],[-77.08825,38.83801],[-77.08802,38.83813],[-77.08778,38.83826],[-77.08755,38.83839],[-77.08733,38.83853],[-77.0871,38.83867],[-77.08689,38.83881],[-77.08668,38.83896],[-77.08647,38.83911],[-77.08624,38.83928],[-77.08605,38.83942],[-77.08587,38.83957],[-77.08567,38.83973],[-77.08549,38.83987],[-77.0853,38.84002],[-77.08511,38.84019],[-77.08483,38.84043],[-77.08456,38.84068],[-77.08429,38.84093],[-77.08402,38.84119],[-77.08376,38.84146],[-77.08351,38.84171],[-77.08327,38.84197],[-77.08301,38.84224],[-77.08277,38.8425],[-77.08252,38.84277],[-77.08234,38.84298],[-77.08209,38.84325],[-77.08118,38.84426],[-77.07944,38.84636],[-77.07907,38.84681],[-77.07844,38.84758],[-77.07835,38.8477],[-77.0781,38.848],[-77.07784,38.84832],[-77.07723,38.84907],[-77.07691,38.84947],[-77.07657,38.84989],[-77.07628,38.85026],[-77.07599,38.85064],[-77.0757,38.85102],[-77.07541,38.85139],[-77.07512,38.85176],[-77.07484,38.85214],[-77.07455,38.85252],[-77.07427,38.85289],[-77.0741,38.85313],[-77.07379,38.85356],[-77.07351,38.85394],[-77.07324,38.85433],[-77.07296,38.85472],[-77.07269,38.8551],[-77.07242,38.85548],[-77.07216,38.85587],[-77.0719,38.85625],[-77.07163,38.85665],[-77.07059,38.8582],[-77.07033,38.85858],[-77.0701,38.85892],[-77.07001,38.85907],[-77.06992,38.85922],[-77.06983,38.85937],[-77.06973,38.85955],[-77.06965,38.85973],[-77.06956,38.85993],[-77.06948,38.86014],[-77.0694,38.86034],[-77.06933,38.86056],[-77.06927,38.86079],[-77.06922,38.861],[-77.06918,38.86122],[-77.06914,38.86144],[-77.0691,38.86176],[-77.06906,38.86219],[-77.06899,38.8627],[-77.06897,38.86285],[-77.06894,38.86301],[-77.06889,38.86318],[-77.06884,38.86335],[-77.06879,38.8635],[-77.06872,38.86365],[-77.06865,38.86381],[-77.06857,38.86396],[-77.06849,38.8641],[-77.0684,38.86425],[-77.06829,38.86439],[-77.06819,38.86453],[-77.06807,38.86467],[-77.06796,38.8648],[-77.06783,38.86493],[-77.06771,38.86504],[-77.06757,38.86517],[-77.06743,38.86529],[-77.06731,38.86538],[-77.06717,38.86548],[-77.06698,38.8656],[-77.06677,38.86572],[-77.06659,38.86582],[-77.06642,38.8659],[-77.06625,38.86598],[-77.06606,38.86606],[-77.06588,38.86612],[-77.06555,38.86623],[-77.06433,38.86663],[-77.06413,38.86669],[-77.06394,38.86675],[-77.06374,38.86681],[-77.06354,38.86687],[-77.06333,38.86691],[-77.06315,38.86695],[-77.06297,38.86698],[-77.06278,38.867],[-77.06259,38.86702],[-77.06242,38.86704],[-77.06218,38.86706],[-77.06195,38.86706],[-77.06175,38.86706],[-77.06153,38.86706],[-77.06132,38.86704],[-77.06113,38.86703],[-77.06092,38.867],[-77.06072,38.86697],[-77.06051,38.86693],[-77.06031,38.86689],[-77.06011,38.86685],[-77.0599,38.86679],[-77.05897,38.86653],[-77.05849,38.8664],[-77.058,38.86627],[-77.05728,38.86607],[-77.05707,38.86602],[-77.05687,38.86597],[-77.05668,38.86593],[-77.05647,38.86588],[-77.05631,38.86585],[-77.05615,38.86582],[-77.05592,38.86578],[-77.05571,38.86574],[-77.05551,38.86571],[-77.0553,38.86568],[-77.05508,38.86565],[-77.05483,38.86562],[-77.05455,38.86559],[-77.05429,38.86558],[-77.05401,38.86556],[-77.0537,38.86555],[-77.05348,38.86555],[-77.05326,38.86555],[-77.05305,38.86556],[-77.05284,38.86558],[-77.05262,38.86561],[-77.05242,38.86564],[-77.05221,38.86568],[-77.05199,38.86572],[-77.05177,38.86578],[-77.05153,38.86584],[-77.05127,38.86592],[-77.05097,38.86601],[-77.05066,38.86612],[-77.05031,38.86624],[-77.05008,38.86633],[-77.0499,38.8664],[-77.04971,38.86648],[-77.04952,38.86657],[-77.04934,38.86666],[-77.04917,38.86674],[-77.049,38.86684],[-77.04882,38.86694],[-77.04866,38.86704],[-77.0485,38.86715],[-77.04831,38.86728],[-77.04813,38.86741],[-77.04799,38.86754],[-77.04785,38.86767],[-77.04772,38.8678],[-77.04759,38.86793],[-77.04748,38.86807],[-77.04736,38.86822],[-77.04726,38.86836],[-77.04714,38.86854],[-77.04704,38.8687],[-77.04641,38.8698],[-77.04636,38.86988],[-77.04631,38.86995],[-77.04622,38.87008],[-77.04616,38.87015],[-77.04608,38.87025],[-77.04599,38.87034],[-77.0459,38.87042],[-77.04581,38.87051],[-77.04571,38.87059],[-77.0456,38.87067],[-77.0455,38.87074],[-77.04539,38.87081],[-77.04528,38.87088],[-77.04515,38.87094],[-77.04504,38.871],[-77.04493,38.87105],[-77.04432,38.87134],[-77.0442,38.8714],[-77.04408,38.87147],[-77.04396,38.87155],[-77.04385,38.87163],[-77.04373,38.87171],[-77.04362,38.8718],[-77.04351,38.87188],[-77.04338,38.87199],[-77.04324,38.87212],[-77.0431,38.87224],[-77.04304,38.87231],[-77.04261,38.87274],[-77.04254,38.87281],[-77.04223,38.8731],[-77.04094,38.87445],[-77.04067,38.87472],[-77.03853,38.87696],[-77.03795,38.87755],[-77.03746,38.87807],[-77.03696,38.87842],[-77.03686,38.87849],[-77.03675,38.87855],[-77.03663,38.87862],[-77.03651,38.87867],[-77.03639,38.87872],[-77.03626,38.87877],[-77.03613,38.87881],[-77.036,38.87885],[-77.03586,38.87888],[-77.03572,38.87891],[-77.03559,38.87893],[-77.03545,38.87894],[-77.03531,38.87896],[-77.03517,38.87897],[-77.03489,38.87897],[-77.03473,38.87897],[-77.03462,38.87896],[-77.03446,38.87896],[-77.03433,38.87896],[-77.0342,38.87896],[-77.03404,38.87896],[-77.0339,38.87897],[-77.03377,38.87898],[-77.03362,38.87899],[-77.03348,38.87901],[-77.03334,38.87904],[-77.03321,38.87906],[-77.03307,38.87909],[-77.03294,38.87913],[-77.03281,38.87917],[-77.03268,38.87922],[-77.03255,38.87927],[-77.03244,38.87932],[-77.03231,38.87937],[-77.0322,38.87943],[-77.03211,38.87948],[-77.03198,38.87955],[-77.03189,38.87961],[-77.03177,38.8797],[-77.03044,38.88075],[-77.03009,38.88104],[-77.02988,38.88119],[-77.02978,38.88125],[-77.02967,38.88133],[-77.02956,38.8814],[-77.02943,38.88147],[-77.02921,38.88158],[-77.02907,38.88165],[-77.02893,38.88171],[-77.0288,38.88176],[-77.02868,38.88181],[-77.02855,38.88186],[-77.02842,38.8819],[-77.02831,38.88194],[-77.02817,38.88198],[-77.02805,38.88202],[-77.02789,38.88206],[-77.02779,38.88208],[-77.02767,38.8821],[-77.02753,38.88213],[-77.02738,38.88216],[-77.02719,38.88219],[-77.02698,38.88222],[-77.02684,38.88223],[-77.02669,38.88224],[-77.02656,38.88225],[-77.02641,38.88226],[-77.02621,38.88226],[-77.02566,38.88222],[-77.02548,38.8822],[-77.02533,38.88218],[-77.02517,38.88215],[-77.02501,38.88212],[-77.02487,38.88209],[-77.02472,38.88206],[-77.02457,38.88201],[-77.0245,38.88199],[-77.02443,38.88196],[-77.02437,38.88193],[-77.02432,38.88189],[-77.02428,38.88186],[-77.02425,38.88182],[-77.02421,38.88176],[-77.02418,38.88172],[-77.02417,38.88167],[-77.02415,38.88162],[-77.02415,38.88158],[-77.02415,38.88153],[-77.02417,38.88144],[-77.02416,38.88141],[-77.02415,38.88138],[-77.02412,38.88134],[-77.02407,38.88131],[-77.02405,38.8813],[-77.02405,38.8813],[-77.02402,38.88129],[-77.02399,38.88129],[-77.02396,38.88128],[-77.02393,38.88128],[-77.02361,38.88128],[-77.02235,38.88129],[-77.02209,38.88129],[-77.02199,38.88129],[-77.02186,38.88129],[-77.02173,38.88129],[-77.02124,38.88129],[-77.02106,38.88129],[-77.02096,38.88129],[-77.02011,38.88129],[-77.02003,38.88129],[-77.01991,38.88129],[-77.01978,38.88129],[-77.01968,38.88129],[-77.01886,38.88129],[-77.01772,38.88129],[-77.01765,38.88129],[-77.01756,38.88129],[-77.01756,38.88119],[-77.01756,38.88051],[-77.01756,38.88008],[-77.01755,38.8799],[-77.01756,38.87973],[-77.01756,38.87943],[-77.01756,38.87941],[-77.01756,38.87935],[-77.01756,38.87929],[-77.01756,38.87924],[-77.01756,38.87919],[-77.01756,38.87915],[-77.01755,38.87874],[-77.01756,38.87865],[-77.01756,38.87859],[-77.01762,38.87812],[-77.01767,38.8777],[-77.01769,38.87765],[-77.0177,38.87762],[-77.01775,38.8772],[-77.01776,38.87714],[-77.01776,38.87708],[-77.01774,38.87693],[-77.01774,38.87689],[-77.01774,38.87684],[-77.01773,38.8768],[-77.01771,38.87675],[-77.01768,38.87663],[-77.01766,38.87661],[-77.01763,38.87653],[-77.01761,38.87646],[-77.01758,38.8764],[-77.01757,38.87634],[-77.01756,38.8763],[-77.01756,38.87574],[-77.01756,38.87553],[-77.01756,38.87525],[-77.01756,38.87475],[-77.01756,38.87466],[-77.01756,38.87457],[-77.01756,38.87414],[-77.01756,38.87352],[-77.01756,38.87342],[-77.01756,38.87307],[-77.01756,38.87298],[-77.01756,38.87289],[-77.01756,38.87268],[-77.01756,38.87249],[-77.01756,38.87217],[-77.01756,38.87215],[-77.01755,38.87213],[-77.01755,38.87211],[-77.01754,38.8721],[-77.01752,38.87209],[-77.0175,38.87208],[-77.01749,38.87207],[-77.01747,38.87207],[-77.01745,38.87207],[-77.01742,38.87207],[-77.01739,38.87207],[-77.01713,38.87207],[-77.01701,38.87206],[-77.01701,38.87201],[-77.01702,38.87197],[-77.01702,38.87194],[-77.01702,38.87188],[-77.01702,38.87181],[-77.01702,38.87162],[-77.01702,38.87157],[-77.01702,38.87153],[-77.01702,38.87142],[-77.01701,38.8713]]};
+</script>
+<script>
+{
+const $=id=>document.getElementById(id), C=Cesium, MAXW=1000, NEAR=60,NEAR_NAMED=175;
+const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- distance to route, in a flat local frame ---------- */
+const R=ROUTE.coordinates, K=Math.PI/180, MY=111132.95-559.85*Math.cos(2*38.79*K), MX=111412.88*Math.cos(38.79*K)-93.5*Math.cos(3*38.79*K);
+const X=R.map(p=>p[0]*MX), Y=R.map(p=>p[1]*MY), S=[0];
+for(let i=1;i<R.length;i++)S[i]=S[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]);
+const LEN=S.at(-1), BLOCKS=[];
+for(let i=0;i<R.length-1;i+=24){const j=Math.min(i+24,R.length-1),xs=X.slice(i,j+1),ys=Y.slice(i,j+1);BLOCKS.push([i,j,Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)])}
+/* d = metres from the route, s = metres along it */
+function near(lon,lat){
+ const x=lon*MX,y=lat*MY;let best=Infinity,s=0;
+ for(const [i,j,x0,x1,y0,y1] of BLOCKS){
+  const bx=Math.max(x0-x,0,x-x1),by=Math.max(y0-y,0,y-y1);if(bx*bx+by*by>=best)continue;
+  for(let k=i;k<j;k++){
+   const dx=X[k+1]-X[k],dy=Y[k+1]-Y[k],L=dx*dx+dy*dy;
+   const t=L?Math.max(0,Math.min(1,((x-X[k])*dx+(y-Y[k])*dy)/L)):0;
+   const e=(x-X[k]-t*dx)**2+(y-Y[k]-t*dy)**2;
+   if(e<best){best=e;s=S[k]+t*Math.sqrt(L)}
+  }}
+ return {d:Math.sqrt(best),s};
+}
+function along(s){let k=S.findIndex(v=>v>s);if(k<1)k=k?R.length-1:1;const t=Math.min(1,(s-S[k-1])/(S[k]-S[k-1]||1));return [R[k-1][0]+t*(R[k][0]-R[k-1][0]),R[k-1][1]+t*(R[k][1]-R[k-1][1])]}
+/* Vertices with distance; points added so no gap exceeds 50 m are marked extra */
+function measure(line){
+ const out=[];
+ line.forEach((p,i)=>{
+  if(i){const q=line[i-1],n=Math.ceil(Math.hypot((p[0]-q[0])*MX,(p[1]-q[1])*MY)/50);
+   for(let k=1;k<n;k++){const c=[q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n];out.push({c,...near(...c),extra:true})}}
+  out.push({c:[p[0],p[1]],...near(p[0],p[1])});
+ });
+ return out;
+}
+function clip(v,w){
+ const parts=[];let cur=null;
+ const cross=(a,b)=>{let lo=0,hi=1;const at=t=>[a.c[0]+(b.c[0]-a.c[0])*t,a.c[1]+(b.c[1]-a.c[1])*t],inA=a.d<=w;
+  for(let i=0;i<14;i++){const m=(lo+hi)/2;(near(...at(m)).d<=w)===inA?lo=m:hi=m}return at(lo)};
+ const r=c=>[+c[0].toFixed(6),+c[1].toFixed(6)];
+ v.forEach((p,i)=>{
+  const q=v[i-1],on=p.d<=w,was=q&&q.d<=w;
+  if(on&&!was){cur=[];parts.push(cur);if(q)cur.push(r(cross(q,p)))}
+  if(on&&(!p.extra||!cur.length))cur.push(r(p.c));
+  if(!on&&was){cur.push(r(cross(q,p)));cur=null}
+ });
+ return parts.filter(a=>a.length>1);
+}
+
+/* ---------- sources ---------- */
+const TIGER='https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer/';
+const NBI='https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query';
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function getJson(url,{tries=3,timeout=30000,...o}={}){
+ for(let i=0;;i++){
+  try{const r=await fetch(url,{...o,signal:AbortSignal.timeout(timeout)});if(!r.ok)throw Error('HTTP '+r.status);
+   const j=await r.json();if(j.error)throw Error(j.error.message||'service error');return j}
+  catch(e){if(i+1>=tries)throw e;await wait(800*2**i)}
+ }}
+function box(from,to){const pts=R.filter((_,i)=>S[i]>=from&&S[i]<=to).concat([along(from),along(to)]),px=(MAXW+60)/MX,py=(MAXW+60)/MY;
+ const a=pts.map(p=>p[0]),b=pts.map(p=>p[1]);return [Math.min(...a)-px,Math.min(...b)-py,Math.max(...a)+px,Math.max(...b)+py].map(n=>+n.toFixed(5))}
+const arc=(base,b,fields,extra={})=>base+'?'+new URLSearchParams({where:'1=1',geometry:b.join(','),geometryType:'esriGeometryEnvelope',inSR:4326,outSR:4326,outFields:fields,geometryPrecision:6,f:'geojson',...extra});
+async function loadRoads(){
+ const jobs=[[2,box(0,LEN)],[6,box(0,LEN)]];for(let s=0;s<LEN;s+=3000)jobs.push([8,box(s,Math.min(LEN,s+3000))]);
+ const seen=new Map();
+ const run=async()=>{for(let j;j=jobs.shift();){
+  const g=await getJson(arc(TIGER+j[0]+'/query',j[1],'NAME,MTFCC,OID'));
+  if(g.exceededTransferLimit||g.properties?.exceededTransferLimit)throw Error('road service truncated a result');
+  for(const f of g.features)if(f.geometry)seen.set(f.properties.OID,{id:String(f.properties.OID),name:f.properties.NAME||'',cls:f.properties.MTFCC,
+   lines:f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates})}};
+ await Promise.all([run(),run(),run(),run()]);
+ /* keep only what can ever be shown, so a saved snapshot stays small */
+ return [...seen.values()].filter(r=>/^S1(1|2|4|630|640)/.test(r.cls)&&r.lines.some(l=>measure(l).some(v=>v.d<=MAXW)));
+}
+async function loadBridges(){
+ const F='STATE_CODE_001,STRUCTURE_NUMBER_008,RECORD_TYPE_005A,FACILITY_CARRIED_007,FEATURES_DESC_006A,LOCATION_009,OPEN_CLOSED_POSTED_041,VERT_CLR_OVER_MT_053,VERT_CLR_UND_REF_054A,VERT_CLR_UND_054B,OPERATING_RATING_064,DATE_OF_INSPECT_090,YEAR_BUILT_027,LATDD,LONGDD';
+ const all=[];
+ for(let off=0;;){const g=await getJson(arc(NBI,box(0,LEN),F,{returnGeometry:false,orderByFields:'OBJECTID',resultRecordCount:1000,resultOffset:off}));
+  all.push(...g.features.map(f=>f.properties));off+=g.features.length;
+  if(!(g.exceededTransferLimit||g.properties?.exceededTransferLimit)||!g.features.length)break}
+ const seen=new Set();
+ return all.filter(p=>p.LATDD&&p.LONGDD).map(p=>({
+  id:p.STATE_CODE_001+'-'+String(p.STRUCTURE_NUMBER_008).trim(),on:tidy(p.FACILITY_CARRIED_007),over:tidy(p.FEATURES_DESC_006A),where:tidy(p.LOCATION_009),
+  lon:p.LONGDD,lat:p.LATDD,status:p.OPEN_CLOSED_POSTED_041,ref:p.VERT_CLR_UND_REF_054A,und:+p.VERT_CLR_UND_054B||0,ovr:+p.VERT_CLR_OVER_MT_053||0,
+  load:+p.OPERATING_RATING_064||0,insp:p.DATE_OF_INSPECT_090,built:p.YEAR_BUILT_027}))
+  .filter(b=>!seen.has(b.id)&&seen.add(b.id)&&near(b.lon,b.lat).d<=MAXW);
+}
+const tidy=s=>String(s??'').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/^'|'$/g,'').trim();
+async function loadFuel(){
+ const b=box(0,LEN),q=`[out:json][timeout:20];nwr[amenity=fuel](${b[1]},${b[0]},${b[3]},${b[2]});out center tags;`;let err;
+ for(const u of OVERPASS)try{
+  const j=await getJson(u,{method:'POST',body:new URLSearchParams({data:q}),tries:1,timeout:22000});
+  if(j.remark&&!j.elements?.length)throw Error(j.remark);
+  return j.elements.map(e=>({id:e.type+'/'+e.id,name:e.tags?.name||e.tags?.brand||'',lon:e.lon??e.center?.lon,lat:e.lat??e.center?.lat,
+   diesel:e.tags?.['fuel:diesel']||'',hgv:e.tags?.hgv||e.tags?.['fuel:HGV_diesel']||'',hours:e.tags?.opening_hours||'',access:e.tags?.access||'',maxheight:e.tags?.maxheight||''}))
+   .filter(f=>f.lon&&near(f.lon,f.lat).d<=MAXW)}catch(e){err=e}
+ throw err;
+}
+
+/* ---------- facts about a bridge ---------- */
+/* NBI item 54: reference H means the clearance is over a road; R is rail, N is neither. 53: clearance above the deck, 99.99 is unlimited */
+const under=b=>b.ref==='H'&&b.und>0&&b.und<30?b.und:null, above=b=>b.ovr>0&&b.ovr<30?b.ovr:null;
+const missing=b=>b.ref==='H'&&!(b.und>0);
+/* The route runs Fairfax County Pkwy, I-95, I-395 (Shirley Hwy, Southwest Fwy). If those names appear on only one side of the record, the convoy is on that side */
+const MAIN=/395|shirley|fairfax c|s\.?\s?w\.? fr|southwest fr|(^|[^0-9])0*95([^0-9]|$)/i,RAMP=/\b(ramps?|rmps?)/i;
+/* Bridge records can sit 150 m from the real crossing, so accept a wider miss when the record says it crosses the route's own highway */
+const onRoute=b=>b.d<=NEAR||(b.d<=NEAR_NAMED&&MAIN.test(b.over));
+const side=b=>{if(!onRoute(b))return '';const a=MAIN.test(b.on)&&!RAMP.test(b.on),u=MAIN.test(b.over);return a&&!u?'over':u&&!a?'under':''};
+const low=b=>{const w=side(b),v=[w==='over'?null:under(b),w==='under'?null:above(b)].filter(n=>n);return v.length?Math.min(...v):null};
+const closed=b=>b.status==='K';
+const ft=m=>{const i=Math.floor(m*39.3701+1e-6);return `${Math.floor(i/12)} ft ${i%12} in`}, mm=m=>`${m.toFixed(2)} m (${ft(m)})`;
+const insp=v=>{const s=String(v||'').padStart(4,'0'),m=+s.slice(0,2);return m>=1&&m<=12&&s.length===4?new Date(2000+ +s.slice(2),m-1).toLocaleDateString('en-US',{month:'short',year:'numeric'}):'not recorded'};
+const flagged=b=>closed(b)||(low(b)!==null&&low(b)<veh);
+
+/* ---------- scene ---------- */
+const token=store.get('convoy.ion'),rbt=store.get('convoy.rbt');$('tok').value=token;$('rbt').value=rbt;
+if(token)C.Ion.defaultAccessToken=token;
+const viewer=new C.Viewer('globe',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,creditContainer:$('credits'),msaaSamples:4});
+const scene=viewer.scene;window.viewer=viewer;
+viewer.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
+scene.globe.baseColor=C.Color.fromCssColorString('#23292d');scene.globe.depthTestAgainstTerrain=false;scene.globe.showGroundAtmosphere=false;scene.fog.enabled=false;
+const usgs=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',maximumLevel:16,credit:'Imagery: USGS The National Map'}));
+usgs.saturation=.35;usgs.brightness=.72;
+let hasTerrain=false;
+async function dressScene(){
+ if(rbt)try{
+  if(/\.(pbf|mvt)(\?|$)/.test(rbt)){
+   const p=await C.MVTDataProvider.fromUrl(rbt,{maxZoom:14,extent:C.Rectangle.fromDegrees(-77.35,38.6,-76.85,39),scene,heightReference:C.HeightReference.CLAMP_TO_TERRAIN});
+   p.tileset.style=new C.Cesium3DTileStyle({color:"color('#b9c4cc',0.55)"});scene.primitives.add(p.tileset);window.rbtTiles=p;
+  }else{viewer.imageryLayers.remove(usgs);const l=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:rbt,maximumLevel:16,credit:'Releasable Basemap Tiles, U.S. Army Geospatial Center'}));l.brightness=.85}
+ }catch(e){$('setMsg').textContent='The RBT basemap did not load: '+e.message}
+ if(token)try{
+  viewer.terrainProvider=await C.createWorldTerrainAsync();hasTerrain=true;
+  const b=await C.createOsmBuildingsAsync({style:new C.Cesium3DTileStyle({color:"color('#aab3ba')"})});scene.primitives.add(b);
+ }catch(e){$('setMsg').textContent='Cesium ion did not accept the token, so terrain and buildings are off.'}
+}
+const dressed=dressScene();
+/* Aim so the subject sits in the part of the screen the panel leaves free */
+const wide=()=>innerWidth>700;
+function aim(lon,lat,o,h=0){const f=wide()?.17:.36,a=o.heading+(wide()?-Math.PI/2:Math.PI);return C.Cartesian3.fromDegrees(lon+Math.sin(a)*o.range*f/MX,lat+Math.cos(a)*o.range*f/MY,h)}
+const view=(h,p,r)=>new C.HeadingPitchRange(C.Math.toRadians(h),C.Math.toRadians(p),r);
+const over=(dur=0)=>new Promise(r=>{const o=view(18,-50,wide()?36000:52000);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(-77.108,38.79,o),1),{duration:dur,offset:o,complete:r,cancel:r})});
+over();
+
+/* ---------- drawing ---------- */
+let D=null,width=500,veh=4.1,wave=0,chunks=[],pins=[],busy=false,on={roads:true,bridges:true,fuel:true};
+const lineSets=[],stems=scene.primitives.add(new C.PolylineCollection()),dots=scene.primitives.add(new C.PointPrimitiveCollection()),labels=scene.primitives.add(new C.LabelCollection());
+const col=(h,a=1)=>C.Color.fromCssColorString(h).withAlpha(a);
+const STYLE={S1100:[4,col('#ffffff',.95)],S1200:[3,col('#ffffff',.85)],other:[1.6,col('#d5dde2',.6)],route:[8,col('#ff6a13')]};
+/* Cesium's ground-line builder stops the whole renderer on near-duplicate points or hairpins, so clean first, then test each piece */
+function clean(pts){const out=[];for(const p of pts){const q=out.at(-1);if(!q||Math.hypot((p[0]-q[0])*MX,(p[1]-q[1])*MY)>.7)out.push(p)}return out}
+function unfold(pts){const parts=[[pts[0]]];for(let i=1;i<pts.length;i++){const a=pts[i-2],b=pts[i-1],c=pts[i];if(a){const ux=(b[0]-a[0])*MX,uy=(b[1]-a[1])*MY,vx=(c[0]-b[0])*MX,vy=(c[1]-b[1])*MY;if((ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy))<-.85)parts.push([b])}parts.at(-1).push(c)}return parts.filter(p=>p.length>1)}
+const projection=new C.GeographicProjection();
+function ground(pts,o){const g=new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(pts.flat()),granularity:0,...o});
+ try{C.GroundPolylineGeometry.setProjectionAndEllipsoid(g,projection);return C.GroundPolylineGeometry.createGeometry(g)?g:null}catch{return null}}
+let skipped=0;
+function chunk(v,style,kind,size){
+ let cur=[v[0]],len=0;const flush=()=>{if(cur.length>1){const d=kind==='route'?0:Math.max(...cur.map(p=>p.d));if(d<=MAXW){const pts=clean(cur.map(p=>p.c));if(pts.length>1)for(const part of unfold(pts)){const geometry=ground(part,{width:STYLE[style][0]});geometry?chunks.push({geometry,d,s:Math.min(...cur.map(p=>p.s)),style,kind,shown:false}):skipped++}}}};
+ for(let i=1;i<v.length;i++){len+=Math.hypot((v[i].c[0]-v[i-1].c[0])*MX,(v[i].c[1]-v[i-1].c[1])*MY);cur.push(v[i]);if(len>=size){flush();cur=[v[i]];len=0}}flush();
+}
+async function buildLines(){
+ await C.GroundPolylinePrimitive.initializeTerrainHeights();
+ for(const r of D.roads)for(const v of r.v)chunk(v,r.cls==='S1100'||r.cls==='S1200'?r.cls:'other','roads',150);
+ chunk(R.map((c,i)=>({c,d:0,s:S[i]})),'route','route',60);
+ for(const style of ['other','S1200','S1100','route']){
+  const set=chunks.filter(c=>c.style===style);if(!set.length)continue;const color=STYLE[style][1];
+  const prim=scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:set.map((c,i)=>new C.GeometryInstance({id:style+i,geometry:c.geometry,
+    attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color),show:new C.ShowGeometryInstanceAttribute(false)}})),appearance:new C.PolylineColorAppearance({translucent:true}),classificationType:C.ClassificationType.TERRAIN,allowPicking:false}));
+  lineSets.push({prim,set,style,bound:false});
+ }}
+const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
+function syncLines(){for(const L of lineSets){if(!L.prim.ready)continue;
+ if(!L.bound){L.set.forEach((c,i)=>c.attr=L.prim.getGeometryInstanceAttributes(L.style+i));L.bound=true}
+ for(const c of L.set){const s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on.roads);if(s!==c.shown){c.attr.show=s?SHOW:HIDE;c.shown=s}}}}
+async function buildPins(){
+ pins=[...D.bridges.map(o=>({o,kind:'bridges',h:260})),...(D.fuel||[]).map(o=>({o,kind:'fuel',h:420}))];
+ const carto=pins.map(p=>C.Cartographic.fromDegrees(p.o.lon,p.o.lat));
+ if(hasTerrain)try{await C.sampleTerrainMostDetailed(viewer.terrainProvider,carto)}catch{}
+ pins.forEach((p,i)=>{p.g=carto[i].height||0;p.up=0;p.at=C.Cartesian3.fromDegrees(p.o.lon,p.o.lat,p.g);
+  p.stem=stems.add({positions:[p.at,p.at],width:2,show:false,id:p,material:C.Material.fromType('Color')});
+  p.dot=dots.add({position:p.at,pixelSize:9,show:false,id:p,outlineColor:C.Color.BLACK,outlineWidth:1.5,disableDepthTestDistance:Infinity});
+  if(p.kind==='bridges')p.label=labels.add({position:p.at,show:false,font:'600 15px Barlow, sans-serif',style:C.LabelStyle.FILL_AND_OUTLINE,outlineWidth:4,outlineColor:C.Color.BLACK,pixelOffset:new C.Cartesian2(10,0),verticalOrigin:C.VerticalOrigin.CENTER,disableDepthTestDistance:Infinity,distanceDisplayCondition:new C.DistanceDisplayCondition(0,22000)});
+ });paintPins()}
+function paintPins(){for(const p of pins){let c='#f2f4f5';if(p.kind==='fuel')c='#37cdf0';else if(flagged(p.o))c='#ff3b47';else if(missing(p.o))c='#ffc233';
+ p.dot.color=col(c);p.dot.pixelSize=c==='#ff3b47'?13:9;p.stem.material.uniforms.color=col(c,.75);
+ if(p.label){p.flag=flagged(p.o);p.label.text=closed(p.o)?'Listed closed':low(p.o)!==null?low(p.o).toFixed(2)+' m':''}}}
+function syncPins(dt){for(const p of pins){const s=p.o.s<=wave&&p.o.d<=width&&on[p.kind],t=s?1:0;
+ if(p.up!==t){p.up=calm?t:C.Math.clamp(p.up+(s?dt/.6:-dt/.25),0,1);const e=1-(1-p.up)**3,top=C.Cartesian3.fromDegrees(p.o.lon,p.o.lat,p.g+p.h*e);
+  p.stem.positions=[p.at,top];p.dot.position=top;if(p.label)p.label.position=top}
+ const v=p.up>0;p.stem.show=v;p.dot.show=v;if(p.label)p.label.show=v&&p.flag&&s}}
+let last=performance.now();
+scene.preRender.addEventListener(()=>{const n=performance.now(),dt=Math.min(.1,(n-last)/1000);last=n;if(D){syncLines();syncPins(dt)}});
+
+let scrim=null,scrimJob=0;
+function corridor(w){const g=turf.buffer(turf.simplify(turf.lineString(R),{tolerance:.00003}),w,{units:'meters',steps:12}).geometry;
+ const ring=(g.type==='Polygon'?g.coordinates:g.coordinates.sort((a,b)=>b[0].length-a[0].length)[0])[0];return ring.map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)])}
+function drawCorridor(){
+ const job=++scrimJob,ring=corridor(width),pos=C.Cartesian3.fromDegreesArray(ring.flat());
+ const shade=new C.GroundPrimitive({geometryInstances:new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([-77.9,38.3,-76.3,38.3,-76.3,39.3,-77.9,39.3]),[new C.PolygonHierarchy(pos)])}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#05080a',.66))}}),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true}),classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
+ const edge=new C.GroundPolylinePrimitive({geometryInstances:new C.GeometryInstance({geometry:ground(clean(ring.slice(0,-1)),{width:2,loop:true})||ground([R[0],R.at(-1)],{width:1}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#ff6a13',.7))}}),appearance:new C.PolylineColorAppearance(),classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
+ scene.groundPrimitives.add(edge);scene.groundPrimitives.add(shade);scene.groundPrimitives.lowerToBottom(edge);scene.groundPrimitives.lowerToBottom(shade);
+ const mine={shade,edge},drop=m=>{scene.groundPrimitives.remove(m.shade);scene.groundPrimitives.remove(m.edge)};
+ const off=scene.postRender.addEventListener(()=>{if(job!==scrimJob&&scrim!==mine){off();drop(mine);return}if(shade.ready&&edge.ready){off();const old=scrim;scrim=mine;if(old)drop(old)}});
+}
+
+/* ---------- build sequence ---------- */
+let stopFly=false;for(const e of ['pointerdown','wheel','touchstart'])$('globe').addEventListener(e,()=>stopFly=true,{passive:true});
+async function play(){
+ busy=true;stopFly=false;wave=0;$('replay').disabled=true;$('card').hidden=true;
+ if(calm){wave=LEN+1;await over()}
+ else{
+  const eye=s=>{const w=6;let x=0,y=0;for(let i=-w;i<=w;i++){const p=along(C.Math.clamp(s+i*350,0,LEN));x+=p[0];y+=p[1]}return aim(x/(2*w+1),y/(2*w+1),off)},off=view(25,-36,wide()?9500:14000);
+  await new Promise(r=>viewer.camera.flyToBoundingSphere(new C.BoundingSphere(eye(0),1),{duration:2.2,offset:off,complete:r,cancel:r}));
+  const t0=performance.now(),T=11000;
+  await new Promise(done=>{const rm=scene.preUpdate.addEventListener(()=>{const t=Math.min(1,(performance.now()-t0)/T),e=t<.5?2*t*t:1-2*(1-t)**2;wave=e*(LEN+1);
+   if(!stopFly){viewer.camera.lookAt(eye(wave),off);viewer.camera.lookAtTransform(C.Matrix4.IDENTITY)}
+   if(t>=1){rm();done()}})});
+  if(!stopFly)await over(2.4);
+ }
+ busy=false;$('replay').disabled=false;
+}
+
+/* ---------- package ---------- */
+let retrieved='';
+const SRC={route:'OSRM demo server on OpenStreetMap data, retrieved 2026-12-23. (c) OpenStreetMap contributors, ODbL 1.0',roads:'U.S. Census Bureau TIGERweb. Public domain',bridges:'USDOT BTS / FHWA National Bridge Inventory (NTAD). Public domain',fuel:'(c) OpenStreetMap contributors, ODbL 1.0'};
+function cut(){
+ const roads=[];if(on.roads)for(const r of D.roads){const p=r.v.flatMap(v=>clip(v,width));if(p.length)roads.push({type:'Feature',properties:{id:r.id,name:r.name,class:{S1100:'primary',S1200:'secondary'}[r.cls]||'local or ramp',mtfcc:r.cls},geometry:p.length>1?{type:'MultiLineString',coordinates:p}:{type:'LineString',coordinates:p[0]}})}
+ const inside=a=>a.filter(o=>o.d<=width).sort((a,b)=>a.s-b.s),pt=(o,properties)=>({type:'Feature',properties,geometry:{type:'Point',coordinates:[o.lon,o.lat]}});
+ const out={route:[{type:'Feature',properties:{name:'Fort Belvoir to Fort McNair',sample:true},geometry:ROUTE}],corridor:[{type:'Feature',properties:{metres_each_side:width},geometry:{type:'Polygon',coordinates:[corridor(width)]}}],roads};
+ if(on.bridges)out.bridges=inside(D.bridges).map(b=>pt(b,{id:b.id,carries:b.on,crosses:b.over,location:b.where,clearance_beneath_m:under(b),clearance_on_deck_m:above(b),clearance_missing:missing(b),convoy_likely:onRoute(b)?side(b)||'unclear':'not on route',lowest_relevant_clearance_m:low(b),operating_rating_tonnes:b.load||null,status_code:b.status,listed_closed:closed(b),inspected:insp(b.insp),year_built:b.built,metres_from_route:Math.round(b.d),km_along_route:+(b.s/1000).toFixed(1)}));
+ if(on.fuel&&D.fuel)out.fuel=inside(D.fuel).map(f=>pt(f,{id:f.id,name:f.name,diesel:f.diesel||'not recorded',heavy_vehicles:f.hgv||'not recorded',max_height:f.maxheight,hours:f.hours,access:f.access,metres_from_route:Math.round(f.d),km_along_route:+(f.s/1000).toFixed(1)}));
+ if(!on.roads)delete out.roads;
+ return out;
+}
+function manifest(p){return JSON.stringify({title:'Convoy data package, Fort Belvoir to Fort McNair',warning:'Demo built from public data. Not for navigation. Verify clearances and loads before use.',created:new Date().toISOString(),data_retrieved:retrieved,metres_each_side:width,tallest_vehicle_m:veh,
+ layers:Object.fromEntries(Object.entries(p).map(([k,v])=>[k,{features:v.length,source:SRC[k]||'Derived from the route'}])),
+ known_gaps:[...(p.bridges?[`${p.bridges.filter(f=>f.properties.clearance_missing).length} bridges over roads have no clearance on record`,'Bridge records are points. Whether the convoy passes over or under is inferred from road names']:['Bridges left out']),...(p.fuel?[`${p.fuel.filter(f=>f.properties.diesel==='not recorded').length} fuel stations do not say whether they sell diesel`]:[D.fuel?'Fuel left out':'Fuel source did not respond']),...(p.roads?[]:['Roads left out'])]},null,2)}
+const xml=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+function kml(p){
+ const geo=g=>g.type==='Point'?`<Point><coordinates>${g.coordinates}</coordinates></Point>`:g.type==='LineString'?`<LineString><tessellate>1</tessellate><coordinates>${g.coordinates.join(' ')}</coordinates></LineString>`:g.type==='MultiLineString'?`<MultiGeometry>${g.coordinates.map(c=>geo({type:'LineString',coordinates:c})).join('')}</MultiGeometry>`:`<Polygon><outerBoundaryIs><LinearRing><coordinates>${g.coordinates[0].join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+ const bad=f=>{const q=f.properties;return q.listed_closed||(q.lowest_relevant_clearance_m!==null&&q.lowest_relevant_clearance_m<veh)};
+ const pm=(k,f)=>{const q=f.properties,n=k==='bridges'?q.carries+(q.clearance_beneath_m?` (${q.clearance_beneath_m} m beneath)`:''):k==='fuel'?q.name||'Fuel':q.name||'';
+  return `<Placemark><name>${xml(n)}</name><styleUrl>#${k==='bridges'&&bad(f)?'flag':k}</styleUrl><description>${xml(Object.entries(q).filter(([,v])=>v!==null&&v!=='').map(([a,b])=>a.replace(/_/g,' ')+': '+b).join('\n'))}</description>${geo(f.geometry)}</Placemark>`};
+ const st=`<Style id="route"><LineStyle><color>ff136aff</color><width>6</width></LineStyle></Style><Style id="corridor"><LineStyle><color>ff136aff</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style><Style id="roads"><LineStyle><color>c8ffffff</color><width>2</width></LineStyle></Style><Style id="bridges"><IconStyle><color>ffffffff</color></IconStyle></Style><Style id="flag"><IconStyle><color>ff1f1fd2</color></IconStyle></Style><Style id="fuel"><IconStyle><color>fff0cd37</color></IconStyle></Style>`;
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Fort Belvoir to Fort McNair</name><description>${xml(manifest(p))}</description>${st}${Object.entries(p).map(([k,v])=>`<Folder><name>${k[0].toUpperCase()+k.slice(1)}</name>${v.map(f=>pm(k,f)).join('')}</Folder>`).join('')}</Document></kml>`}
+function pack(kind){const p=cut(),e=fflate.strToU8,files=kind==='kmz'?{'doc.kml':e(kml(p))}:{'manifest.json':e(manifest(p)),...Object.fromEntries(Object.entries(p).map(([k,v])=>[k+'.geojson',e(JSON.stringify({type:'FeatureCollection',features:v}))]))};return fflate.zipSync(files,{level:6})}
+function save(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
+const kb=n=>n<1e6?Math.round(n/1e3)+' KB':(n/1e6).toFixed(1)+' MB';
+let sizeT;function size(){clearTimeout(sizeT);sizeT=setTimeout(()=>{$('kmzS').textContent='KMZ, '+kb(pack('kmz').length);$('zipS').textContent='GeoJSON, '+kb(pack('zip').length)},250)}
+
+/* ---------- panel ---------- */
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+const plural=(n,a,b=a+'s')=>`${n.toLocaleString('en-US')} ${n===1?a:b}`;
+function panel(){
+ $('widthV').textContent=width+' m';$('vehV').textContent=mm(veh);
+ const B=D.bridges.filter(b=>b.d<=width),F=D.fuel?.filter(f=>f.d<=width),close=B.filter(b=>onRoute(b)&&flagged(b)).sort((a,b)=>a.s-b.s),miss=B.filter(missing).length;
+ $('checkT').textContent=close.length?`Check ${plural(close.length,'bridge')} on the route`:'No bridge flagged on the route';
+ $('checks').replaceChildren(...close.map(b=>{const li=el('li'),bt=el('button');bt.append(el('span',({under:'Under ',over:'Over '}[side(b)]||'')+`${b.on} at ${b.over}`),el('span',closed(b)?'Listed closed':low(b).toFixed(2)+' m'));bt.onclick=()=>{const near1=view(25,-38,1800),p=pins.find(p=>p.o===b);stopFly=true;info(p);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(b.lon,b.lat,near1,p.g),1),{duration:calm?0:1.4,offset:near1})};li.append(bt);return li}));
+ $('checkN').textContent='Lower than the vehicle, or listed closed. Over or under is judged from road names and approximate bridge points, so confirm each one.';
+ const rows=[['roads','Roads',D.roads.filter(r=>r.min<=width).length,`Census TIGERweb. Read ${retrieved.slice(0,10)}`],
+  ['bridges','Bridges and clearances',B.length,`National Bridge Inventory. Read ${retrieved.slice(0,10)}`,miss?`${plural(miss,'bridge')} over a road with no clearance on record`:''],
+  ['fuel','Fuel',F?F.length:'None',F?`OpenStreetMap. Read ${retrieved.slice(0,10)}`:'',F?(F.length?`${F.filter(f=>!f.diesel).length} of ${F.length} don't say if they sell diesel`:'No stations in this corridor'):'The OpenStreetMap server did not respond, so fuel is not in this package.']];
+ $('layers').replaceChildren(...rows.map(([k,name,n,src,gap])=>{const r=el('div',null,'layer'),c=el('input'),l=el('label',name);c.type='checkbox';c.id='on-'+k;c.checked=on[k]&&!(k==='fuel'&&!F);c.disabled=k==='fuel'&&!F;l.htmlFor=c.id;
+  c.onchange=()=>{on[k]=c.checked;size()};r.append(c,l,el('span',typeof n==='number'?n.toLocaleString('en-US'):n,'n'));if(src)r.append(el('p',src,'mute'));if(gap)r.append(el('p',gap,'gap'));
+  if(k==='fuel'&&!F){const b=el('button','Try fuel again','link');b.style.gridColumn='2/4';b.onclick=async()=>{b.disabled=true;b.textContent='Trying…';try{D.fuel=await loadFuel();prep(D.fuel);pins=[];stems.removeAll();dots.removeAll();labels.removeAll();await buildPins();panel();size()}catch{b.disabled=false;b.textContent='Still no answer. Try again'}};r.append(b)}
+  return r}));
+}
+function info(p){const o=p.o,rows=p.kind==='bridges'?[['Carries',o.on],['Crosses',o.over],['Clearance beneath',under(o)?mm(under(o)):missing(o)?'Not on record':'Not over a road'],['Clearance on deck',above(o)?mm(above(o)):o.ovr?'No limit recorded':'Not on record'],['Operating rating',o.load?o.load+' tonnes':'Not on record'],['Status',{A:'Open',K:'Listed closed',P:'Load posted',B:'Posting recommended',D:'Open, temporary shoring',E:'Open, temporary structure',G:'New, not yet open',R:'Posted, other restriction'}[o.status]||'Not on record'],['Inspected',insp(o.insp)]]:[['Diesel',o.diesel||'Not recorded'],['Heavy vehicles',o.hgv||'Not recorded'],['Hours',o.hours||'Not recorded'],['Canopy limit',o.maxheight||'Not recorded']];
+ if(p.kind==='bridges'&&onRoute(o))rows.unshift(['Convoy likely',{over:'crosses it',under:'passes beneath'}[side(o)]||'unclear, check']);
+ rows.push(['From route',Math.round(o.d)+' m'],['Along route',(o.s/1000).toFixed(1)+' km']);
+ $('cardT').textContent=p.kind==='bridges'?o.on||'Bridge':o.name||'Fuel station';$('cardD').replaceChildren(...rows.flatMap(([a,b])=>[el('dt',a),el('dd',b)]));$('card').hidden=false}
+$('x').onclick=()=>$('card').hidden=true;
+new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(e=>{const h=scene.pick(e.position,14,14);const p=h&&(h.id?.o?h.id:h.primitive?.id?.o?h.primitive.id:null);p?info(p):$('card').hidden=true},C.ScreenSpaceEventType.LEFT_CLICK);
+
+let wT;$('width').oninput=()=>{width=+$('width').value;panel();clearTimeout(wT);wT=setTimeout(()=>{drawCorridor();size()},140)};
+$('veh').oninput=()=>{veh=+$('veh').value;paintPins();panel()};$('veh').onchange=size;
+$('kmz').onclick=()=>save(pack('kmz'),'belvoir-mcnair-convoy.kmz','application/vnd.google-earth.kmz');
+$('zip').onclick=()=>save(pack('zip'),'belvoir-mcnair-convoy-geojson.zip','application/zip');
+$('replay').onclick=play;
+$('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());store.set('convoy.rbt',$('rbt').value.trim());location.reload()};
+$('snap').onclick=()=>{const strip=a=>a?.map(({d,s,v,min,...o})=>o)??null;save('window.CONVOY_DATA='+JSON.stringify({retrieved,roads:strip(D.roads),bridges:strip(D.bridges),fuel:strip(D.fuel)})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
+const prep=a=>a?.forEach(o=>Object.assign(o,near(o.lon,o.lat)));
+
+$('go').onclick=async()=>{
+ $('go').disabled=true;$('loading').hidden=false;const bar=$('work').firstChild;let done=0;
+ const step=(p,label)=>p.then(v=>{bar.style.width=(++done*22)+'%';$('msg').textContent=label+' ready';return v});
+ try{
+  $('msg').textContent='Reading Census roads, federal bridge records and fuel stops';
+  if(window.CONVOY_DATA){const c=structuredClone(CONVOY_DATA);D0=c;retrieved=c.retrieved}
+  else{retrieved=new Date().toISOString();
+   const [roads,bridges,fuel]=await Promise.all([step(loadRoads(),'Roads'),step(loadBridges(),'Bridges'),step(loadFuel().catch(()=>null),'Fuel check')]);D0={roads,bridges,fuel}}
+  $('msg').textContent='Cutting data to the corridor';await wait(30);
+  D0.roads.forEach(r=>{r.v=r.lines.map(measure);r.min=Math.min(...r.v.flatMap(v=>v.map(p=>p.d)))});prep(D0.bridges);prep(D0.fuel);
+  await dressed;D=D0;await buildLines();await buildPins();drawCorridor();
+  for(let i=0;i<300&&!lineSets.every(l=>l.prim.ready);i++)await wait(100);
+  bar.style.width='100%';panel();size();$('start').hidden=true;$('tool').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
+  window.convoy={D,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,skipped,pins:pins.filter(p=>p.up>0).length})};
+  play();
+ }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}
+};
+let D0;
+}
+</script>
+</body>
+</html>

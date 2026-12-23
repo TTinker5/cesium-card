@@ -2,12 +2,12 @@
 import { SOURCES } from "./sources.js"; import { get, Trouble } from "./fetchers.js";
 const arc = (s) => `https://basemap.nationalmap.gov/arcgis/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`, CONUS = [-125, 24.4, -66.9, 49.4];
 const s2 = { tpl: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", maxZ: 13, credit: "Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2016 and 2017)" };
-const usgs = { tpl: arc("USGSImageryOnly"), maxZ: 16, bbox: CONUS, credit: "Imagery: USGS The National Map" };
+const usgs = { tpl: arc("USGSImageryOnly"), maxZ: 16, closeZ: 7, bbox: CONUS, credit: "Imagery: USGS The National Map" };
 export const BASE = {
   photo: { name: "Aerial with names", names: true, specs: [s2, { ...usgs, credit: "Imagery: USGS The National Map. Names: (c) OpenStreetMap contributors, (c) OpenMapTiles" }] },
   plain: { name: "Aerial only", specs: [s2, usgs] },
   map: { name: "Street map", specs: [{ tpl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZ: 19, credit: "(c) OpenStreetMap contributors", mute: true }] },
-  topo: { name: "Topographic", specs: [s2, { tpl: arc("USGSTopo"), maxZ: 16, bbox: CONUS, credit: "USGS The National Map" }] },
+  topo: { name: "Topographic", specs: [s2, { tpl: arc("USGSTopo"), maxZ: 16, closeZ: 7, bbox: CONUS, credit: "USGS The National Map" }] },
   none: { name: "Blank", specs: [] },
 };
 const day = (d) => { if (/^-\d+$/.test(d)) return new Date(Date.now() + d * 864e5).toISOString().slice(0, 10); return d; };

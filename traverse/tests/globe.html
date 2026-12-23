@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Opening globe sources</title><p>Loads what the opening globe needs, the way the globe does.</p><ul id="o"></ul><canvas id="c" width="720" height="360"></canvas>
+<script type="module">
+import { heroUrls, dayQuakes, subsolar, openAt } from "../src/hero.js";
+const say = (t) => { const l = document.createElement("li"); l.textContent = t; o.append(l); }, g = c.getContext("2d");
+for (const w of [2048, 4096]) for (const [k, url] of Object.entries(heroUrls(w))) { const t = performance.now(), i = new Image(); i.crossOrigin = "anonymous"; i.src = url; try { await i.decode(); g.drawImage(i, 0, 0, 720, 360); g.getImageData(0, 0, 1, 1); say(`ok ${k} ${i.width}x${i.height} in ${Math.round(performance.now() - t)} ms`); } catch (e) { say(`FAIL ${k} ${w}: ${e.message}`); } }
+try { const q = await dayQuakes(); say(`ok ${q.length} earthquakes, largest M${Math.max(...q.map((x) => x.mag))}`); } catch (e) { say("FAIL earthquakes: " + e.message); }
+const s = subsolar(); say(`sun overhead at ${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}; opens at ${openAt()[0].toFixed(0)}; ${new Date().toISOString()}`); say("done");
+</script>

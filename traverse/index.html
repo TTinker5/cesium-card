@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24L12 9l7 9 9-12' fill='none' stroke='%236e3fa3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preload" href="geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
-<link rel="stylesheet" href="style.css?v=0a541945">
+<link rel="stylesheet" href="style.css?v=09d361a8">
 </head>
 <body>
 <main id="globe" aria-label="Map"></main>
@@ -22,7 +22,7 @@
       <span class="acts">
         <button id="undo" type="button" aria-label="Undo" title="Undo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" transform="translate(0 -2)"/></svg></button>
         <button id="redo" type="button" aria-label="Redo" title="Redo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10h2" transform="translate(0 -2)"/></svg></button>
-        <button id="runs" type="button" aria-label="Runs and saved analyses" title="Runs and saved analyses"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18"/></svg></button>
+        <button id="runs" type="button" aria-label="History" title="History"><svg class="ic" viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18"/></svg></button>
         <button id="share" type="button" aria-label="Share" title="Share"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></svg></button>
         <button id="menu" type="button" aria-label="More" title="More"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
       </span>
@@ -42,10 +42,12 @@
       <div id="trouble" role="alert" hidden></div>
       <ul id="answer" aria-live="polite" hidden></ul>
       <div id="facts" hidden></div>
+      <div id="next" class="chips" hidden></div>
       <p id="match" hidden></p>
       <p id="basebar" hidden><button id="baseset" class="link" type="button"></button></p>
       <div id="whatif"></div>
       <p id="stale" hidden>Updating</p>
+      <h3 id="howto">How this was worked out <small>Tap any purple word to change it</small></h3>
       <ol id="steps"></ol>
       <div class="rowb foot"><button id="add" class="btn" type="button">Add a step</button><button id="data" class="btn ghost" type="button">Add data</button></div>
       <p class="fine"><span id="caution"></span><button id="trust" class="link" type="button">Can I trust the numbers?</button></p>
@@ -89,6 +91,6 @@
 <noscript>Traverse needs JavaScript.</noscript>
 <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/"</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
-<script src="app.js?v=0a541945"></script>
+<script src="app.js?v=09d361a8"></script>
 </body>
 </html>

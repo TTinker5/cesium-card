@@ -121,7 +121,7 @@ async function allBuildings(bbox, onStep) {
   for (const f of S.features) { const g = f.geometry; if (!g) continue; const c = X.centre(g); if (!c || c[0] < bbox[0] || c[0] > bbox[2] || c[1] < bbox[1] || c[1] > bbox[3]) continue; const b = X.bboxOf(g), a = (b[2] - b[0]) * (b[3] - b[1]), u = use(f.properties.OCC_CLS); let same = false;
     for (const i of q(b)) { const o = boxes[i], w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0 && w * h > 0.25 * Math.min(a, (o[2] - o[0]) * (o[3] - o[1]))) { same = true; osm[i].properties.use ??= u; } }
     if (!same) { const h = +f.properties.HEIGHT; more.push({ type: "Feature", geometry: g, properties: { height_m: h > 1 && h < 600 ? +h.toFixed(1) : null, footprint_m2: Math.round(X.areaOf(g)), use: u } }); } }
-  return { features: osm.concat(more), cut: S.cut, note: more.length ? `${more.length.toLocaleString("en-US")} of them come from FEMA because the street map lacks them` : "" };
+  return { features: osm.concat(more), cut: S.cut, note: more.length ? `${more.length.toLocaleString("en-US")} are added from FEMA records` : "" };
 }
 
 async function streets(id, bbox, onStep) {

@@ -41,6 +41,6 @@ This is a screening tool. The flood step raises every river by one amount and ha
 Third-party data keeps its own license; the app shows it with each layer. Street data: (c) OpenStreetMap contributors (ODbL), (c) OpenMapTiles, served by OpenFreeMap.
 
 ## The opening globe
-Sunlight and night are drawn for the current minute (NASA Blue Marble and Black Marble 2016, no clouds).
+Day and night are drawn from real sun positions (NASA Blue Marble and Black Marble 2016, no clouds).
 
-The GPS satellites are drawn at their positions for the current second, from orbits saved in `data/gps.csv` (CelesTrak, December 23, 2026). They are drawn far larger than life. To refresh the file, see `tools/gps.mjs`.
+It opens on a short film of the last shuttle launch, STS-135, July 8 to 10, 2011, with the sun where it was at each moment. Event times and orbits come from NASA's mission report; the climb between them uses a typical shuttle ascent. Two days are squeezed into under a minute. The craft are real size close up and enlarged from far out. Models: NASA 3D Resources, assembled by `tools/launchmodels.mjs`. The path is in `src/flight.js`.

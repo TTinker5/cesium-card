@@ -22,6 +22,7 @@ It's a static site: serve the folder with anything. `?flat` forces the flat map.
 | `src/fetchers.js`, `src/imagery.js` | Turn catalog entries into features and pictures. |
 | `src/space.js` | Satellite positions and flyovers, rocket paths, launch weather, aurora. `data/orbits.csv` is a small backup for when CelesTrak, which allows one download per list every two hours, says no. |
 | `src/parse.js` | Turns everyday requests into steps, on the device. |
+| `src/regions.js` | Countries, states, counties, continents and famous places: names, real borders, extents. Tables in `data/` and `counties.csv`, made by `tools/`. |
 | `src/ai.js` | Optional: open-ended requests through the visitor's own Claude key. Claude proposes steps; the engine computes. |
 | `src/view3d.js`, `src/view2d.js` | The CesiumJS globe, and a flat map for machines without WebGL. |
 
@@ -31,7 +32,7 @@ None are needed for the public catalog. Visitors can add their own Cesium ion, A
 
 ## What has been checked
 
-`npm test` compares the engine with reference tools (PROJ, GDAL, SciPy, Shapely, NetworkX, pysheds) and hand-worked cases; the last results are in `tests/results.json`, which the app shows under "Can I trust the numbers?". `node tests/parse.mjs` checks 89 requests, including ones that should be refused. There is no automatic test against live data: the services change, so `sources.html` checks them on demand.
+`npm test` compares the engine with reference tools (PROJ, GDAL, SciPy, Shapely, NetworkX, pysheds) and hand-worked cases; the last results are in `tests/results.json`, which the app shows under "Can I trust the numbers?". `node tests/parse.mjs` checks 106 requests, including ones that should be refused and phrases real testers got wrong answers to. There is no automatic test against live data: the services change, so `sources.html` checks them on demand.
 
 ## Limits
 

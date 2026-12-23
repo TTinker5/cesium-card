@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24L12 9l7 9 9-12' fill='none' stroke='%236e3fa3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preload" href="geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
-<link rel="stylesheet" href="style.css?v=4ec94702">
+<link rel="stylesheet" href="style.css?v=1df86524">
 </head>
 <body>
 <main id="globe" aria-label="Map"></main>
@@ -38,6 +38,7 @@
     </div>
     <div id="recipe" hidden>
       <input id="title" type="text" placeholder="Name this analysis" aria-label="Analysis name" maxlength="120">
+      <div id="trouble" role="alert" hidden></div>
       <ul id="answer" aria-live="polite" hidden></ul>
       <p id="match" hidden></p>
       <p id="basebar" hidden><button id="baseset" class="link" type="button"></button></p>
@@ -50,6 +51,7 @@
   </div>
 </section>
 
+<div id="shade"></div>
 <form id="ask" autocomplete="off">
   <div id="sugg" hidden></div>
   <label class="vh" for="q">Ask a question</label>
@@ -85,6 +87,6 @@
 <noscript>Traverse needs JavaScript.</noscript>
 <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/"</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
-<script src="app.js?v=4ec94702"></script>
+<script src="app.js?v=1df86524"></script>
 </body>
 </html>

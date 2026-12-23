@@ -37,7 +37,7 @@ const edgeM = (b, geom) => { const c = X.centre(geom), s = X.scaleAt(c[1]); retu
 const clean = (p) => { const { _i, ...q } = p; return q; };
 
 export async function run(op, p, { area, key, tick, tokens = {}, features: given }) {
-  const L = (k) => (p[k] ? store.get(p[k]) : null); let R;
+  const L = (k) => { if (!p[k]) return null; if (!store.has(p[k])) throw Object.assign(new Trouble("An earlier step's data was dropped."), { lost: true }); return store.get(p[k]); }; let R;
   switch (op) {
     case "source": {
       const S = SOURCES[p.src]; if (S.kind !== "vector") { R = { kind: S.kind, say: [S.need === "world" ? "Streaming" : "On the map"] }; break; }

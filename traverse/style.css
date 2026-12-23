@@ -85,3 +85,5 @@ dialog { color: var(--ink); } .dlg { border: 0; border-radius: 16px; padding: 0;
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 @media (min-width: 761px) { body:has(#side:not([hidden])) #legend { display: none; } }
+#shade { display: none; } #trouble { margin: 4px 20px 12px; padding: 12px 14px; border-radius: 10px; background: #fbeceb; color: #8d1423; font-size: 15px; line-height: 1.45; } #trouble .btn { margin-top: 9px; }
+@media (max-width: 759px) { .asking #shade { display: block; position: fixed; inset: 0; background: rgba(28, 35, 33, .45); z-index: 7; } .asking #ask { top: calc(12px + env(safe-area-inset-top)); bottom: auto; } .asking #sugg { bottom: auto; top: calc(100% + 8px); max-height: 38vh; overflow: auto; } }

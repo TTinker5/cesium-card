@@ -18,6 +18,7 @@ h2{font:600 17px/1.2 Barlow,sans-serif;margin:20px 0 6px}
 p{margin:0 0 10px}
 .mute{color:var(--mute);font-size:14px}
 button{font:600 16px/1.2 Barlow,sans-serif;min-height:46px;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+#hint{border-left:4px solid #ff6a13;padding-left:12px}#start:has(#go:disabled) #hint{display:none}
 button.go{background:var(--ink);color:#fff;width:100%}
 button:hover{background:#eef0f1}button.go:hover{background:#30363b}
 button:disabled{opacity:.45;cursor:default}
@@ -75,7 +76,8 @@ body.riding #panel,body.riding #key{display:none!important}
   <nav id="pick" aria-label="Scenario"><a href="#convoy">Convoy</a><a href="#vip">VIP transfer</a><a href="#tenmiler">Ten-Miler</a></nav>
   <h1 data-title></h1>
   <p id="intro"></p>
-  <button class="go" id="go">Build the package</button>
+  <p id="hint"><b>Start here: build the package.</b> Everything else opens once it loads.</p>
+  <button class="go" id="go" aria-describedby="hint">Build the package</button>
   <div id="loading" hidden><div id="work"><i></i></div><p class="mute" id="msg" role="status"></p></div>
   <p class="mute" style="margin-top:12px">Sample route. Any router that outputs GeoJSON can replace it.</p>
  </section>

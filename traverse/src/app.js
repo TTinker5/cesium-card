@@ -21,7 +21,8 @@ const step = (id) => doc.steps.find((s) => s.id === id), nameOf = (s) => labelOf
 const layersIn = (s) => Object.entries(OPS[s.op].params).filter(([, p]) => p.type === "layer").map(([k]) => s.params[k]).filter(Boolean);
 const snapshotDoc = () => JSON.stringify(doc);
 const placeShort = () => doc.place.name.split(",")[0];
-const retitle = () => { if (doc.scene) doc.title = `${doc.scene}, ${placeShort()}`; };
+// "Helene-level" is only true at Helene's level, on the river it was measured on.
+const retitle = () => { if (!doc.scene) return; const f = doc.steps.find((x) => x.op === "flood"), H = doc.scene === "Helene-level flood" && (placeShort() !== "Asheville" || Math.abs((f?.params.rise ?? 7.19) - 7.19) > 0.1); doc.title = `${H ? "River flood" : doc.scene}, ${placeShort()}`; };
 function commit(noRun) { retitle(); const j = snapshotDoc(); if (hist[hpos] !== j) { hist = hist.slice(0, hpos + 1); hist.push(j); if (hist.length > 80) hist.shift(); hpos = hist.length - 1; } keep.set("last", doc); renderBar(); if (!noRun) go(); else render(); }
 function travel(d) { if (hist[hpos + d] === undefined) return toast(d < 0 ? "Nothing to undo" : "Nothing to redo"); const was = doc.place.bbox.join(); hpos += d; doc = JSON.parse(hist[hpos]); keep.set("last", doc); if (doc.place.bbox.join() !== was) { view.outline(doc.place.bbox); view.flyTo(doc.place.bbox, flyOpt()); } if (sel && !step(sel)) select(null); renderBar(); go(); }
 

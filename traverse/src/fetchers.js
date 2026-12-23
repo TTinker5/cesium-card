@@ -96,6 +96,23 @@ async function exitsOf(bbox, onStep) { // where main roads cross the edge of the
   for (const f of await streets("roads", bbox, onStep)) if (MAIN.has(f.properties.class)) { const c = f.geometry.coordinates; for (const q of [c[0], c[c.length - 1]]) if (on(q) && !out.some((o) => Math.hypot(o.geometry.coordinates[0] - q[0], o.geometry.coordinates[1] - q[1]) < 3e-4)) out.push({ type: "Feature", geometry: { type: "Point", coordinates: q }, properties: { name: f.properties.name, class: f.properties.class } }); } return out;
 }
 
+// The street map misses whole subdivisions in places. FEMA's map has nearly every U.S. building over 450 sq ft, so use both and count each building once.
+const STRUCT = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query?";
+const inUS = (b) => [[-125, 24.3, -66.8, 49.5], [-179.2, 51, -129.9, 71.5], [-160.5, 18.8, -154.7, 22.3], [-67.4, 17.6, -64.5, 18.6]].some((u) => b[2] > u[0] && b[0] < u[2] && b[3] > u[1] && b[1] < u[3]);
+async function structures(b, onStep) {
+  const q = { where: "1=1", geometry: b.join(","), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects" }, who = "FEMA's building map", ask = async (x) => { const j = await get(STRUCT + new URLSearchParams({ ...q, ...x }), "json", who, { timeout: 20000 }); if (j.error) throw new Trouble(who + " said: " + j.error.message); return j; };
+  const n = (await ask({ returnCountOnly: "true", f: "json" })).count || 0, pages = Math.min(40, Math.ceil(n / 2000)); let done = 0;
+  const L = await pool(Array.from({ length: pages }, (_, i) => i), 6, async (i) => { const j = await ask({ outFields: "OCC_CLS,HEIGHT", orderByFields: "OBJECTID", resultOffset: String(i * 2000), resultRecordCount: "2000", geometryPrecision: "6", f: "geojson" }); onStep?.(++done / pages); return j.features; }); return { features: L.flat(), cut: n > pages * 2000 };
+}
+async function allBuildings(bbox, onStep) {
+  const [osm, S] = await Promise.all([streets("buildings", bbox, onStep), inUS(bbox) ? structures(bbox).catch(() => "miss") : null]); if (!S) return { features: osm }; if (S === "miss") return { features: osm, note: "FEMA's building map didn't answer, so houses the street map lacks are missing here" };
+  const q = X.index(osm.map((f) => X.bboxOf(f.geometry))), boxes = osm.map((f) => X.bboxOf(f.geometry)), more = [], use = (v) => (v && v !== "Unclassified" ? v.toLowerCase() : null); for (const f of osm) f.properties.use = null;
+  for (const f of S.features) { const g = f.geometry; if (!g) continue; const c = X.centre(g); if (!c || c[0] < bbox[0] || c[0] > bbox[2] || c[1] < bbox[1] || c[1] > bbox[3]) continue; const b = X.bboxOf(g), a = (b[2] - b[0]) * (b[3] - b[1]), u = use(f.properties.OCC_CLS); let same = false;
+    for (const i of q(b)) { const o = boxes[i], w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0 && w * h > 0.25 * Math.min(a, (o[2] - o[0]) * (o[3] - o[1]))) { same = true; osm[i].properties.use ??= u; } }
+    if (!same) { const h = +f.properties.HEIGHT; more.push({ type: "Feature", geometry: g, properties: { height_m: h > 1 && h < 600 ? +h.toFixed(1) : null, footprint_m2: Math.round(X.areaOf(g)), use: u } }); } }
+  return { features: osm.concat(more), cut: S.cut, note: more.length ? `${more.length.toLocaleString("en-US")} of them come from FEMA because the street map lacks them` : "" };
+}
+
 async function streets(id, bbox, onStep) {
   const S = SOURCES[id], work = id === "rivers" || id === "streams" ? padBox(bbox) : bbox, tiles = await tilesFor(work, onStep), out = [], seen = new Set(), N = 256 * 2 ** 14;
   const inBox = (c) => c[0] >= bbox[0] && c[0] <= bbox[2] && c[1] >= bbox[1] && c[1] <= bbox[3];
@@ -144,7 +161,8 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
     return { features: fs, cut: r.cut };
   }
   if (id === "exits") return { features: await exitsOf(bbox, onStep) };
-  if (S.by === SOURCES.buildings.by) { const features = await streets(id, bbox, onStep); return { features }; }
+  if (id === "buildings") return allBuildings(bbox, onStep);
+  if (S.osm) return { features: await streets(id, bbox, onStep) };
   switch (id) {
     case "quakes": { const d = new Date(Date.now() - params.days * 864e5).toISOString(), j = await get(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=20000&starttime=${d}&minmagnitude=${params.minmag}`, "json", S.by); return { features: j.features.filter((f) => f.geometry).map((f) => pt(f.geometry.coordinates[0], f.geometry.coordinates[1], { name: f.properties.place, magnitude: f.properties.mag, depth_km: f.geometry.coordinates[2], time: iso(f.properties.time), alert: f.properties.alert, felt_reports: f.properties.felt, tsunami_flag: f.properties.tsunami })), cut: j.features.length >= 20000 }; }
     case "alerts": { const j = await get("https://api.weather.gov/alerts/active?status=actual&message_type=alert,update", "json", S.by, { timeout: 60000 }), f = j.features.filter((x) => x.geometry); return { features: f.map((x) => ({ type: "Feature", geometry: x.geometry, properties: { name: x.properties.event, severity: x.properties.severity, urgency: x.properties.urgency, area: x.properties.areaDesc, starts: x.properties.onset, ends: x.properties.ends || x.properties.expires, headline: x.properties.headline } })), note: `${j.features.length - f.length} more active alerts cover whole counties or zones and have no drawn shape.` }; }

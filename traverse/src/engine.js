@@ -405,6 +405,13 @@ export function nearest(A_, B_, max) {
   return { d, who };
 }
 
+// Across countries and oceans: true distance over the Earth, between the closest points of each shape.
+export function nearestFar(A_, B_) {
+  const pts = (g, cap) => { const o = []; each(g, { point: (c) => o.push(c), line: (l) => { const s = Math.max(1, Math.ceil(l.length / cap)); l.forEach((c, i) => i % s || o.push(c)); }, poly: (r) => { const s = Math.max(1, Math.ceil(r[0].length / cap)); r[0].forEach((c, i) => i % s || o.push(c)); } }); return o; }, D3 = Math.PI / 180, xyz = (c) => { const k = Math.cos(c[1] * D3); return [k * Math.cos(c[0] * D3), k * Math.sin(c[0] * D3), Math.sin(c[1] * D3)]; };
+  const B = B_.flatMap((f, j) => pts(f.geometry, 60).map((c) => [xyz(c), j, c])), d = new Float32Array(A_.length).fill(Infinity), who = new Int32Array(A_.length).fill(-1);
+  A_.forEach((f, i) => { let best = -2, hit = null, from = null; for (const c of pts(f.geometry, 24)) { const a = xyz(c); for (const b of B) { const v = a[0] * b[0][0] + a[1] * b[0][1] + a[2] * b[0][2]; if (v > best) { best = v; hit = b; from = c; } } } if (hit) { d[i] = distance(from, hit[2]); who[i] = hit[1]; } }); return { d, who };
+}
+
 // ---------- Roads ----------
 // Average speeds in km/h by road class, set so times match OSRM's routing engine around Asheville. No traffic, turns, one-way rules or ramps.
 export const SPEED = { motorway: 85, trunk: 64, primary: 50, secondary: 43, tertiary: 35, minor: 26, service: 14, track: 9 };

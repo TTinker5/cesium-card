@@ -18,6 +18,7 @@ h2{font:600 17px/1.2 Barlow,sans-serif;margin:20px 0 6px}
 p{margin:0 0 10px}
 .mute{color:var(--mute);font-size:14px}
 button{font:600 16px/1.2 Barlow,sans-serif;min-height:46px;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+#ionLinks{display:flex;gap:24px;margin:0 0 6px}#ionLinks a{color:var(--ink);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 #hint{border-left:4px solid #ff6a13;padding-left:12px}#start:has(#go:disabled) #hint{display:none}
 button.go{background:var(--ink);color:#fff;width:100%}
 button:hover{background:#eef0f1}button.go:hover{background:#30363b}
@@ -119,6 +120,7 @@ body.riding #panel,body.riding #key{display:none!important}
  <details id="settings"><summary class="mute" style="cursor:pointer;padding:10px 0">Map settings</summary>
   <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
   <input type="password" id="tok" autocomplete="off">
+  <p id="ionLinks"><a href="https://ion.cesium.com/tokens" target="_blank" rel="noopener">Get token</a><a href="https://ion.cesium.com/signup/" target="_blank" rel="noopener">Create account</a></p>
   <button id="apply">Save and reload</button>
   <button id="clearTok" hidden>Clear key and reload</button>
   <br>
@@ -139,7 +141,7 @@ body.riding #panel,body.riding #key{display:none!important}
 <!-- Optional: a saved snapshot. Missing file is fine; the app then reads the live services. -->
 <script>
 /* Always the latest build: drop any ?v= tag from the address, and if the browser opened a stored older copy, refresh it once before anyone starts */
-window.BUILD='7de2e572de';
+window.BUILD='53dab5cbfb';
 if(location.protocol==='https:'||location.hostname==='localhost'){
  if(location.search)history.replaceState(null,'',location.pathname+location.hash);
  fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let tried;try{tried=sessionStorage.getItem('convoy.build')}catch{return}

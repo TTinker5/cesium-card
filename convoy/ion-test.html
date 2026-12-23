@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>ion limits</title><pre id="o">Checking</pre><script>
-(async()=>{const t=(await (await fetch('https://raw.githubusercontent.com/TTinker5/cesium-card/fb7f62e/convoy/check.html')).text()).match(/const ION='([^']+)'/)[1],H={headers:{Authorization:'Bearer '+t},cache:'no-store'},L=[];
-const go=async(n,u,o=H)=>{let s;try{s=(await fetch('https://api.cesium.com/'+u,o)).status}catch(e){s='no answer'}L.push(n+': '+s)};
-await go('terrain','v1/assets/1/endpoint');await go('osm buildings','v1/assets/96188/endpoint');await go('google 3d','v1/assets/2275207/endpoint');
-await go('list assets','v1/assets');await go('read profile','v1/me');await go('list tokens','v2/tokens');await go('other asset 2','v1/assets/2/endpoint');await go('other asset 3954','v1/assets/3954/endpoint');
-await go('terrain, no site address sent','v1/assets/1/endpoint',{...H,referrerPolicy:'no-referrer'});
-document.getElementById('o').textContent=L.join('\n')+'\nFinished'})().catch(e=>document.getElementById('o').textContent='Error '+e.message)</script>

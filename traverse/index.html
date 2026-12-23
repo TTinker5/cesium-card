@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24L12 9l7 9 9-12' fill='none' stroke='%236e3fa3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preload" href="geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
-<link rel="stylesheet" href="style.css?v=1df86524">
+<link rel="stylesheet" href="style.css?v=5afb95b8">
 </head>
 <body>
 <main id="globe" aria-label="Map"></main>
@@ -18,7 +18,7 @@
   <div class="grab" aria-hidden="true"><i></i></div>
   <header>
     <div class="top">
-      <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24L12 9l7 9 9-12"/></svg>Traverse</span>
+      <button id="brand" class="brand" type="button" title="Start screen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24L12 9l7 9 9-12"/></svg>Traverse</button>
       <span class="acts">
         <button id="undo" type="button" aria-label="Undo" title="Undo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" transform="translate(0 -2)"/></svg></button>
         <button id="redo" type="button" aria-label="Redo" title="Redo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10h2" transform="translate(0 -2)"/></svg></button>
@@ -31,10 +31,11 @@
   </header>
   <div class="scroll">
     <div id="welcome" hidden>
-      <h1>Ask a question about a place. Get an answer you can check.</h1>
-      <p>You don't need to know GIS. Pick a question to see how it works, or type your own.</p>
+      <button id="resume" type="button" hidden></button>
+      <h1 id="hello"></h1>
+      <div id="tabs" role="tablist" aria-label="Things to try"></div>
       <ul id="starters"></ul>
-      <p class="or"><button id="wdata" class="link" type="button">Browse the public data</button> or drop a file on the map.</p>
+      <p class="or"><button id="wdata" class="link" type="button">Browse public data</button> <button id="wfile" class="link" type="button">Open a file</button> <button id="wconn" class="link" type="button">Connect a service</button></p>
     </div>
     <div id="recipe" hidden>
       <input id="title" type="text" placeholder="Name this analysis" aria-label="Analysis name" maxlength="120">
@@ -87,6 +88,6 @@
 <noscript>Traverse needs JavaScript.</noscript>
 <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/"</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
-<script src="app.js?v=1df86524"></script>
+<script src="app.js?v=5afb95b8"></script>
 </body>
 </html>

@@ -87,7 +87,7 @@ export async function run(op, p, { area, key, tick, tokens = {}, features: given
     }
     case "terrain": {
       const T = await dem(area, tick), v = clipTo(T.g, p.measure === "elevation" ? T.dem : X.terrain(T.g, T.dem, p.measure), area, NaN), s = stats(T.g, v);
-      const M = { slope: ["slope", "\u00b0", "Slope", 0, 45, ["Average ", { deg: s.mean }, ", steepest ", { deg: s.max }]], elevation: ["land", "m", "Elevation", s.min, s.max, ["From ", { h: s.min }, " to ", { h: s.max }, " above sea level"]], aspect: ["compass", "\u00b0", "Facing", 0, 360, ["Direction each slope faces"]], shade: ["shade", "", "Shaded relief", 0, 1, ["Shaded relief, light from the northwest"]] }[p.measure];
+      const M = { slope: ["slope", "\u00b0", "Slope", 0, 45, ["Average ", { deg: s.mean }, ", steepest ", { deg: s.max }]], elevation: ["land", "m", "Elevation", s.min, s.max, ["From ", { h: s.min }, " to ", { h: s.max }, " above sea level", ...(s.max > 2500 && s.max - s.min > 800 ? [". Sharp summits read a little low in this data"] : [])]], aspect: ["compass", "\u00b0", "Facing", 0, 360, ["Direction each slope faces"]], shade: ["shade", "", "Shaded relief", 0, 1, ["Shaded relief, light from the northwest"]] }[p.measure];
       R = { kind: "raster", grid: T.g, values: v, ramp: M[0], unit: M[1], label: M[2], lo: M[3], hi: M[4], cell: T.cell, say: M[5] }; break;
     }
     case "contours": {

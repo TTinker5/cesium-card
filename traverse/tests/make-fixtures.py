@@ -70,7 +70,7 @@ R["near"]={"A":[mapping(x) for x in A],"B":[mapping(x) for x in B],"d":[min(x.di
 G=nx.Graph(); k=18; P={}
 for i in range(k):
     for j in range(k): P[(i,j)]=(-82.6+i*.002+rng.uniform(-.0005,.0005),35.55+j*.0016+rng.uniform(-.0004,.0004))
-lines=[]; cls=["primary","secondary","tertiary","minor","service"]; spd=dict(primary=65,secondary=55,tertiary=45,minor=35,service=20)
+lines=[]; cls=["primary","secondary","tertiary","minor","service"]; spd=dict(primary=50,secondary=43,tertiary=35,minor=26,service=14)
 for i in range(k):
     for a,b in [((i,j),(i,j+1)) for j in range(k-1)]+[((j,i),(j+1,i)) for j in range(k-1)]:
         if rng.random()<.12: continue

@@ -397,8 +397,8 @@ export function nearest(A_, B_, max) {
 }
 
 // ---------- Roads ----------
-// Free-flow speeds in km/h by road class. No traffic, turns, one-way rules or ramps.
-export const SPEED = { motorway: 100, trunk: 80, primary: 65, secondary: 55, tertiary: 45, minor: 35, service: 20, track: 12 };
+// Average speeds in km/h by road class, set so times match OSRM's routing engine around Asheville. No traffic, turns, one-way rules or ramps.
+export const SPEED = { motorway: 85, trunk: 64, primary: 50, secondary: 43, tertiary: 35, minor: 26, service: 14, track: 9 };
 // Build a routable network from line features. Lines join where one ends on another, or where two cross at
 // the same level. A bridge or tunnel only joins at its ends, never with what it passes over or under.
 export function buildNetwork(feats, snap = 1.6) {

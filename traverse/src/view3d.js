@@ -98,6 +98,6 @@ export function createView3D(el, creditEl, cb) {
   return { kind: "3d", viewer, setBasemap, setLayers, outline, highlight, draft, flyTo, viewBox, redraw, at,
     north: () => orbit(0, cam.pitch), tilt: () => orbit(cam.heading, cam.pitch < deg(-75) ? deg(-42) : deg(-89.9)), zoom: (d) => { const a = altitude(); d > 0 ? cam.zoomIn(a * 0.4) : cam.zoomOut(a * 0.6); redraw(); },
     compare: (id, x) => { split = id; scene.splitPosition = x ?? 0.5; for (const o of live.values()) apply(o, o.q); redraw(); },
-    snapshot: () => { scene.render(); return scene.canvas.toDataURL("image/jpeg", 0.86); }, ion: (t) => { C.Ion.defaultAccessToken = t || C.Ion.defaultAccessToken; }, resize: () => { viewer.resize(); redraw(); },
+    snapshot: () => { scene.requestRender(); scene.render(); return scene.canvas.toDataURL("image/jpeg", 0.86); }, ion: (t) => { C.Ion.defaultAccessToken = t || C.Ion.defaultAccessToken; }, resize: () => { viewer.resize(); redraw(); },
     pose: () => { const p = cam.positionCartographic, d = C.Math.toDegrees; return [d(p.longitude), d(p.latitude), p.height, d(cam.heading), d(cam.pitch)].map((v) => +v.toFixed(5)); }, setPose: (p) => { cam.setView({ destination: C.Cartesian3.fromDegrees(p[0], p[1], p[2]), orientation: { heading: deg(p[3]), pitch: deg(p[4]), roll: 0 } }); redraw(); }, busy: () => !globe.tilesLoaded, destroy: () => { clearInterval(beat); viewer.destroy(); } };
 }

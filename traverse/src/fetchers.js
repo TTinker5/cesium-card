@@ -54,7 +54,7 @@ async function tilesFor(bbox, onStep) {
   tileUrl ||= get("https://tiles.openfreemap.org/planet", "json", "The street data service").then((j) => j.tiles[0]).catch((e) => { tileUrl = null; throw e; });
   const url = await tileUrl, Z = 14, T = (lon, lat) => [Math.floor(X.lonToX(lon, Z) / 256), Math.floor(X.latToY(lat, Z) / 256)], [x0, y1] = T(bbox[0], bbox[1]), [x1, y0] = T(bbox[2], bbox[3]), list = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) list.push([x, y]);
-  if (list.length > 200) throw new Trouble("The study area is too big for street-level data. Zoom in to about 25 km (15 miles) across or less and set the area again.");
+  if (list.length > 340) throw new Trouble("The study area is too big for street-level data. Zoom in to about 25 km (15 miles) across or less and set the area again.");
   let n = 0;
   return pool(list, 8, async ([x, y]) => {
     const k = x + "/" + y; if (!tileCache.has(k)) { tileCache.set(k, get(url.replace("{z}", Z).replace("{x}", x).replace("{y}", y), "bin", "The street data service", { empty: true }).catch((e) => { tileCache.delete(k); throw e; })); if (tileCache.size > 400) tileCache.delete(tileCache.keys().next().value); }

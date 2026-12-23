@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24L12 9l7 9 9-12' fill='none' stroke='%236e3fa3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preload" href="geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
-<link rel="stylesheet" href="style.css?v=cbeaf091">
+<link rel="stylesheet" href="style.css?v=5914f598">
 </head>
 <body>
 <main id="globe" aria-label="Map"></main>
@@ -28,7 +28,7 @@
         <button id="fold" type="button" aria-label="Hide panel" title="Hide panel" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       </span>
     </div>
-    <button id="placebtn" type="button" aria-haspopup="dialog"><span id="place"></span><small id="size"></small></button>
+    <div class="prow"><button id="placebtn" type="button" aria-haspopup="dialog"><span id="place"></span><small id="size"></small></button><button id="reset" type="button" title="Clear the map and go back to the globe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg>Start over</button></div>
   </header>
   <div class="scroll">
     <div id="welcome" hidden>
@@ -98,6 +98,6 @@
 <noscript>Traverse needs JavaScript.</noscript>
 <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/"</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
-<script src="app.js?v=cbeaf091"></script>
+<script src="app.js?v=5914f598"></script>
 </body>
 </html>

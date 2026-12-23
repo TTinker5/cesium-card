@@ -148,3 +148,6 @@ body.start, body.typing { background: #000; }
 @media (max-width: 759px) { #fold .ic { rotate: -90deg; } #sheet[data-h="peek"] #fold .ic { rotate: 90deg; } .start.asking .brand { visibility: hidden; } .acts button { width: 40px; } }
 #menu2 .ic { stroke-width: 3; }
 .dset { display: block; text-align: left; height: auto; padding: 10px 15px; } .dset small { display: block; font-weight: 400; color: var(--ink2); font-size: 13.5px; margin-top: 2px; }
+.prow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } .prow #placebtn { min-width: 0; }
+#reset { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 2px 8px 0 0; padding: 0 12px 0 9px; border-radius: 18px; border: 1px solid rgb(23 32 28 / .28); font-size: 14px; font-weight: 500; white-space: nowrap; } #reset:hover { background: rgb(255 255 255 / .5); } #reset .ic { width: 17px; height: 17px; }
+.start #reset { display: none; } @media (max-width: 759px) { #reset { height: 42px; border-radius: 21px; } }

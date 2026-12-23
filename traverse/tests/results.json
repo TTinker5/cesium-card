@@ -1,0 +1,86 @@
+[
+ {
+  "name": "Distance between points",
+  "ref": "PROJ geodesics",
+  "stat": "largest difference 0.029 mm",
+  "ok": true
+ },
+ {
+  "name": "Polygon area",
+  "ref": "PROJ geodesic area",
+  "stat": "largest difference 0.00 parts per million",
+  "ok": true
+ },
+ {
+  "name": "Slope",
+  "ref": "gdaldem slope",
+  "stat": "largest difference 0.00000 degrees",
+  "ok": true
+ },
+ {
+  "name": "Slope direction",
+  "ref": "gdaldem aspect",
+  "stat": "99.99% within 0.0000 degrees",
+  "ok": true
+ },
+ {
+  "name": "Hillshade",
+  "ref": "gdaldem hillshade",
+  "stat": "largest difference 0.50 of 255",
+  "ok": true
+ },
+ {
+  "name": "What can be seen from a point",
+  "ref": "Dense ray trace in NumPy",
+  "stat": "100.0% of cells agree; visible area 99.8% of the reference",
+  "ok": true
+ },
+ {
+  "name": "Distance across a grid",
+  "ref": "SciPy exact distance transform",
+  "stat": "largest difference 0.0000 m",
+  "ok": true
+ },
+ {
+  "name": "Polygons turned into cells",
+  "ref": "GDAL rasterize",
+  "stat": "0 of 184968 cells differ; cell area 0.007% from true area",
+  "ok": true
+ },
+ {
+  "name": "Nearest feature and its distance",
+  "ref": "Shapely in an equidistant projection",
+  "stat": "largest difference 0.037 m over 400 features",
+  "ok": true
+ },
+ {
+  "name": "Drive time along roads",
+  "ref": "NetworkX shortest paths",
+  "stat": "323 junctions, 0 mismatched, largest difference 0.011%",
+  "ok": true
+ },
+ {
+  "name": "Which roads connect",
+  "ref": "6 hand-built junctions, bridges and tunnels",
+  "stat": "6 of 6 correct",
+  "ok": true
+ },
+ {
+  "name": "Height above the river",
+  "ref": "pysheds HAND",
+  "stat": "median difference 0.00 m; land under a 5 m rise overlaps 92.0%",
+  "ok": true
+ },
+ {
+  "name": "Flood in a V-shaped valley",
+  "ref": "Worked by hand",
+  "stat": "11 cells wide, 11 expected; 2.48 m deep three cells out, 2.5 expected",
+  "ok": true
+ },
+ {
+  "name": "Line of sight over a wall",
+  "ref": "Worked by hand",
+  "stat": "blocked behind the wall: true; clear in front: true",
+  "ok": true
+ }
+]

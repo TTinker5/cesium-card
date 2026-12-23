@@ -147,3 +147,4 @@ body.start, body.typing { background: #000; }
 }
 @media (max-width: 759px) { #fold .ic { rotate: -90deg; } #sheet[data-h="peek"] #fold .ic { rotate: 90deg; } .start.asking .brand { visibility: hidden; } .acts button { width: 40px; } }
 #menu2 .ic { stroke-width: 3; }
+.dset { display: block; text-align: left; height: auto; padding: 10px 15px; } .dset small { display: block; font-weight: 400; color: var(--ink2); font-size: 13.5px; margin-top: 2px; }

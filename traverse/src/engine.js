@@ -412,6 +412,14 @@ export function nearestFar(A_, B_) {
   A_.forEach((f, i) => { let best = -2, hit = null, from = null; for (const c of pts(f.geometry, 24)) { const a = xyz(c); for (const b of B) { const v = a[0] * b[0][0] + a[1] * b[0][1] + a[2] * b[0][2]; if (v > best) { best = v; hit = b; from = c; } } } if (hit) { d[i] = distance(from, hit[2]); who[i] = hit[1]; } }); return { d, who };
 }
 
+// Holes in the elevation data read as deep pits. A real sea floor slopes down to its depth; a hole starts at a cliff on dry land.
+export function fillHoles(dem, w, h) {
+  const seen = new Uint8Array(dem.length), LOW = -430; let filled = 0;
+  for (let s = 0; s < dem.length; s++) { if (seen[s] || dem[s] > LOW) continue; const C = [s], rim = new Map(); seen[s] = 1; for (let q = 0; q < C.length; q++) { const k = C[q], x = k % w, y = (k / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = x + dx, j = y + dy; if (i < 0 || j < 0 || i >= w || j >= h) continue; const n = j * w + i; if (dem[n] <= LOW) { if (!seen[n]) { seen[n] = 1; C.push(n); } } else rim.set(n, dem[n]); } }
+    if (!rim.size) continue; const R = [...rim.values()].sort((a, b) => a - b); if (R[R.length >> 1] < -150) continue; let todo = C; filled += C.length; const hole = new Set(C); while (todo.length) { const next = [], put = []; for (const k of todo) { const x = k % w, y = (k / w) | 0; let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = x + dx, j = y + dy; if (i < 0 || j < 0 || i >= w || j >= h) continue; const m = j * w + i; if (!hole.has(m)) { a += dem[m]; n++; } } if (n) put.push([k, a / n]); else next.push(k); } if (!put.length) break; for (const [k, v] of put) { dem[k] = v; hole.delete(k); } todo = next; } }
+  return filled;
+}
+
 // ---------- Roads ----------
 // Average speeds in km/h by road class, set so times match OSRM's routing engine around Asheville. No traffic, turns, one-way rules or ramps.
 export const SPEED = { motorway: 85, trunk: 64, primary: 50, secondary: 43, tertiary: 35, minor: 26, service: 14, track: 9 };

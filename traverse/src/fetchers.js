@@ -33,7 +33,7 @@ export async function loadDem(bbox, onStep) {
     for (let y = Math.max(0, -oy); y < Math.min(256, g.h - oy); y++) { const a = Math.max(0, -ox), b = Math.min(256, g.w - ox); if (b > a) dem.set(t.subarray(y * 256 + a, y * 256 + b), (y + oy) * g.w + a + ox); }
     onStep?.(++n / jobs.length);
   });
-  return { g, dem, cell: g.dy[g.h >> 1] };
+  X.fillHoles(dem, g.w, g.h); return { g, dem, cell: g.dy[g.h >> 1] };
 }
 
 // Woods, marsh and open water from the National Land Cover Database (30 m), read from its map colors. null outside the lower 48.

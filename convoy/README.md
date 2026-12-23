@@ -4,7 +4,7 @@ Live: https://ttinker5.github.io/cesium-card/convoy/
 
 Runs from any static site, or by double-clicking `index.html`. No build step and no backend. It needs internet for CesiumJS, imagery and live data.
 
-- **Map settings > Cesium ion token** adds Cesium World Terrain and OSM Buildings. The token stays in that browser's local storage. It also unlocks the *Google photorealistic 3D* switch, which shows Google's tiles only inside the corridor and never adds them to the download. Without one, the map is flat with USGS imagery.
+- **Map settings > Cesium ion token** adds Cesium World Terrain and OSM Buildings. The token stays in that browser's local storage; *Clear key and reload* removes it. It also unlocks the *Google photorealistic 3D* switch, which shows Google's tiles only inside the corridor and never adds them to the download. Without one, the map is flat with USGS imagery.
 - **Basemap:** the app reads only the Releasable Basemap Tiles (zoom 13) that the corridor touches, keeps the layers a convoy needs, and clips them to the chosen width. Tiles are read with `Cesium.decodeMVT`, which Cesium does not document, so keep the CesiumJS version pinned.
 - **Before a live demo:** build once, choose *Save data for offline demo*, and put `convoy-data.js` beside `index.html`. The app then stops calling the basemap, bridge and fuel services.
 

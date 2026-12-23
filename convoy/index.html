@@ -97,13 +97,15 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
   <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
   <input type="password" id="tok" autocomplete="off">
   <button id="apply">Save and reload</button>
+  <button id="clearTok" hidden>Clear key and reload</button>
+  <br>
   <button class="link" id="snap" hidden>Save data for offline demo</button>
   <p class="mute" id="setMsg" role="status"></p>
  </details>
 </main>
 
 <aside id="card" hidden><button id="x" aria-label="Close">×</button><h2 id="cardT"></h2><dl id="cardD"></dl></aside>
-<div id="key" hidden><span><i class="sw dot" style="background:#f2f4f5"></i>Bridge</span><span><i class="sw dot" style="background:#ff3b47"></i>Low or listed closed</span><span><i class="sw dot" style="background:#ffc233"></i>Clearance missing</span><span><i class="sw dot" style="background:#37cdf0"></i>Fuel station</span></div>
+<div id="key" hidden><span><i class="sw dot" style="background:#ff3b47"></i>Bridge too low or closed</span><span><i class="sw dot" style="background:#ffc233"></i>Bridge height unknown</span><span><i class="sw dot" style="background:#37cdf0"></i>Fuel station</span></div>
 <div id="foot">Demo with public data. Not for navigation. Not an official Army product. <span id="credits"></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
@@ -291,6 +293,9 @@ const low=b=>{const w=side(b),v=[w==='over'?null:under(b),w==='under'?null:above
 const closed=b=>b.status==='K';
 const ft=m=>{const i=Math.floor(m*39.3701+1e-6);return `${Math.floor(i/12)} ft ${i%12} in`}, mm=m=>`${m.toFixed(2)} m (${ft(m)})`;
 const insp=v=>{const s=String(v||'').padStart(4,'0'),m=+s.slice(0,2);return m>=1&&m<=12&&s.length===4?new Date(2000+ +s.slice(2),m-1).toLocaleDateString('en-US',{month:'short',year:'numeric'}):'not recorded'};
+/* An issue for this convoy: on the route, and listed closed, lower than the vehicle, or passing beneath with no clearance on record */
+const unknown=b=>missing(b)&&side(b)!=='over';
+const issue=b=>onRoute(b)&&(flagged(b)||unknown(b));
 const flagged=b=>closed(b)||(low(b)!==null&&low(b)<veh);
 
 /* ---------- scene ---------- */
@@ -393,18 +398,19 @@ const googleHint=()=>hasTerrain?'':'Needs a Cesium ion token. Add one under Map 
 $('g3d').disabled=true;$('g3d').onchange=()=>setGoogle($('g3d').checked);
 
 async function buildPins(){
- pins=[...D.bridges.map(o=>({o,kind:'bridges',h:260})),...(D.fuel||[]).map(o=>({o,kind:'fuel',h:420}))];
- const carto=pins.map(p=>C.Cartographic.fromDegrees(p.o.lon,p.o.lat));
+ const next=[...D.bridges.map(o=>({o,kind:'bridges',h:260})),...(D.fuel||[]).map(o=>({o,kind:'fuel',h:420}))];
+ const carto=next.map(p=>C.Cartographic.fromDegrees(p.o.lon,p.o.lat));
  if(hasTerrain)try{await C.sampleTerrainMostDetailed(viewer.terrainProvider,carto)}catch{}
- pins.forEach((p,i)=>{p.g=carto[i].height||0;p.up=0;p.at=C.Cartesian3.fromDegrees(p.o.lon,p.o.lat,p.g);
+ /* The draw loop reads pins every frame, so it only gets them once each one is drawn */
+ next.forEach((p,i)=>{p.g=carto[i].height||0;p.up=0;p.at=C.Cartesian3.fromDegrees(p.o.lon,p.o.lat,p.g);
   p.stem=stems.add({positions:[p.at,p.at],width:2,show:false,id:p,material:C.Material.fromType('Color')});
   p.dot=dots.add({position:p.at,pixelSize:9,show:false,id:p,outlineColor:C.Color.BLACK,outlineWidth:1.5,disableDepthTestDistance:Infinity});
   if(p.kind==='bridges')p.label=labels.add({position:p.at,show:false,font:'600 15px Barlow, sans-serif',style:C.LabelStyle.FILL_AND_OUTLINE,outlineWidth:4,outlineColor:C.Color.BLACK,pixelOffset:new C.Cartesian2(10,0),verticalOrigin:C.VerticalOrigin.CENTER,disableDepthTestDistance:Infinity,distanceDisplayCondition:new C.DistanceDisplayCondition(0,22000)});
- });paintPins()}
-function paintPins(){for(const p of pins){let c='#f2f4f5';if(p.kind==='fuel')c='#37cdf0';else if(flagged(p.o))c='#ff3b47';else if(missing(p.o))c='#ffc233';
+ });pins=next;paintPins()}
+function paintPins(){for(const p of pins){let c='#f2f4f5';if(p.kind==='fuel')c='#37cdf0';else if(flagged(p.o))c='#ff3b47';else c='#ffc233';
  p.dot.color=col(c);p.dot.pixelSize=c==='#ff3b47'?13:9;p.stem.material.uniforms.color=col(c,.75);
- if(p.label){p.flag=flagged(p.o);p.label.text=closed(p.o)?'Listed closed':low(p.o)!==null?low(p.o).toFixed(2)+' m':''}}}
-function syncPins(dt){for(const p of pins){const s=p.o.s<=wave&&p.o.d<=width&&on[p.kind],t=s?1:0;
+ if(p.label){p.flag=issue(p.o);p.label.text=closed(p.o)?'Listed closed':flagged(p.o)?low(p.o).toFixed(2)+' m':'No clearance on record'}}}
+function syncPins(dt){for(const p of pins){const s=p.o.s<=wave&&p.o.d<=width&&on[p.kind]&&(p.kind==='fuel'||p.flag),t=s?1:0;
  if(p.up!==t){p.up=calm?t:C.Math.clamp(p.up+(s?dt/.6:-dt/.25),0,1);const e=1-(1-p.up)**3,top=C.Cartesian3.fromDegrees(p.o.lon,p.o.lat,p.g+p.h*e);
   p.stem.positions=[p.at,top];p.dot.position=top;if(p.label)p.label.position=top}
  const v=p.up>0;p.stem.show=v;p.dot.show=v;if(p.label)p.label.show=v&&p.flag&&s}}
@@ -489,16 +495,16 @@ function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textCont
 const plural=(n,a,b=a+'s')=>`${n.toLocaleString('en-US')} ${n===1?a:b}`;
 function panel(){
  $('widthV').textContent=width+' m';$('street').textContent=`${(LEN/1000).toFixed(1)} km truck route. ${Math.round(D.check.within10*100)}% of it is within 10 m of an Army basemap road.`;$('vehV').textContent=mm(veh);
- const B=D.bridges.filter(b=>b.d<=width),F=D.fuel?.filter(f=>f.d<=width),close=B.filter(b=>onRoute(b)&&flagged(b)).sort((a,b)=>a.s-b.s),miss=B.filter(missing).length;
- $('checkT').textContent=close.length?`Check ${plural(close.length,'bridge')} on the route`:'No bridge flagged on the route';
- $('checks').replaceChildren(...close.map(b=>{const li=el('li'),bt=el('button');bt.append(el('span',({under:'Under ',over:'Over '}[side(b)]||'')+`${b.on} at ${b.over}`),el('span',closed(b)?'Listed closed':low(b).toFixed(2)+' m'));bt.onclick=()=>{const near1=view(25,-38,1800),p=pins.find(p=>p.o===b);stopFly=true;info(p);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(b.lon,b.lat,near1,p.g),1),{duration:calm?0:1.4,offset:near1})};li.append(bt);return li}));
- $('checkN').textContent='Lower than the vehicle, or listed closed. Over or under is judged from road names and approximate bridge points, so confirm each one.';
+ const B=D.bridges.filter(b=>b.d<=width),F=D.fuel?.filter(f=>f.d<=width),close=B.filter(issue).sort((a,b)=>a.s-b.s),miss=B.filter(missing).length;
+ $('checkT').textContent=close.length?`Check ${plural(close.length,'bridge')} on the route`:'No problem bridges on the route';
+ $('checks').replaceChildren(...close.map(b=>{const li=el('li'),bt=el('button');bt.append(el('span',({under:'Under ',over:'Over '}[side(b)]||'')+`${b.on} at ${b.over}`),el('span',closed(b)?'Listed closed':flagged(b)?low(b).toFixed(2)+' m':'No clearance'));bt.onclick=()=>{const near1=view(25,-38,1800),p=pins.find(p=>p.o===b);stopFly=true;info(p);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(b.lon,b.lat,near1,p.g),1),{duration:calm?0:1.4,offset:near1})};li.append(bt);return li}));
+ $('checkN').textContent='The map shows only these: lower than the vehicle, listed closed, or no clearance on record. Over or under is judged from road names and approximate bridge points, so confirm each one.';
  const day=retrieved.slice(0,10),count=a=>a.reduce((n,r)=>n+(r.min<=width),0),A=areaCache.water?areaCache:{water:[],military:[]},H=D.buildings.filter(b=>b.d<=width),tall=H.reduce((n,b)=>n+(b.h>0),0);
- const rows=[['bridges','Bridges and clearances',B.length,`National Bridge Inventory. Read ${day}`,miss?`${plural(miss,'bridge')} over a road with no clearance on record`:''],
+ const rows=[['bridges','Bridges and clearances',B.length,`National Bridge Inventory. Read ${day}. All are in the download`,miss?`${plural(miss,'bridge')} over a road with no clearance on record`:''],
   ['fuel','Fuel',F?F.length:'None',F?`${D.fuelFrom}. Read ${day}`:'',F?(F.length?`${F.filter(f=>!f.diesel).length} of ${F.length} don't say if they sell diesel`:'No stations in this corridor'):'The OpenStreetMap server did not respond, so fuel is not in this package.'],
   ['roads','Roads',count(D.roads),`Releasable Basemap Tiles. Read ${day}`],['rail','Rail',count(D.rail),'Releasable Basemap Tiles'],['water','Water',A.water.length+count(D.streams),'Releasable Basemap Tiles'],
   ['military','Military installations',A.military.length,'Releasable Basemap Tiles'],['buildings','Buildings',H.length,'Releasable Basemap Tiles. GeoJSON download only',H.length?`${Math.round(100*(1-tall/H.length))}% have no height on record`:'']];
- $('layers').replaceChildren(...rows.map(([k,name,n,src,gap])=>{const r=el('div',null,'layer'),c=el('input'),l=el('label',name);c.type='checkbox';c.id='on-'+k;c.checked=on[k]&&!(k==='fuel'&&!F);c.disabled=k==='fuel'&&!F;l.htmlFor=c.id;const w=el('i',null,'sw');w.style.background={bridges:'#f2f4f5',fuel:'#37cdf0',roads:'#8f9aa3',rail:'#b98be0',water:'#1d4e6b',military:'#4a4a33',buildings:'#59626a'}[k];if(k==='bridges'||k==='fuel')w.className='sw dot';l.prepend(w);
+ $('layers').replaceChildren(...rows.map(([k,name,n,src,gap])=>{const r=el('div',null,'layer'),c=el('input'),l=el('label',name);c.type='checkbox';c.id='on-'+k;c.checked=on[k]&&!(k==='fuel'&&!F);c.disabled=k==='fuel'&&!F;l.htmlFor=c.id;const w=el('i',null,'sw');w.style.background={bridges:'#ff3b47',fuel:'#37cdf0',roads:'#8f9aa3',rail:'#b98be0',water:'#1d4e6b',military:'#4a4a33',buildings:'#59626a'}[k];if(k==='bridges'||k==='fuel')w.className='sw dot';l.prepend(w);
   c.onchange=()=>{on[k]=c.checked;size()};r.append(c,l,el('span',typeof n==='number'?n.toLocaleString('en-US'):n,'n'));if(src)r.append(el('p',src,'mute'));if(gap)r.append(el('p',gap,'gap'));
   if(k==='fuel'&&!F){const b=el('button','Try fuel again','link');b.style.gridColumn='2/4';b.onclick=async()=>{b.disabled=true;b.textContent='Trying…';try{D.fuel=await loadFuel();prep(D.fuel);pins=[];stems.removeAll();dots.removeAll();labels.removeAll();await buildPins();panel();size()}catch{b.disabled=false;b.textContent='Still no answer. Try again'}};r.append(b)}
   return r}));
@@ -519,6 +525,7 @@ get('kmz','belvoir-mcnair-convoy.kmz','application/vnd.google-earth.kmz','KMZ');
 get('zip','belvoir-mcnair-convoy-geojson.zip','application/zip','GeoJSON');
 $('replay').onclick=play;
 $('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());location.reload()};
+$('clearTok').hidden=!token;$('clearTok').onclick=()=>{try{localStorage.removeItem('convoy.ion')}catch{}$('tok').value='';location.reload()};
 $('snap').onclick=()=>{const strip=a=>a?.map(({d,s,...o})=>o)??null,b64=b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t)};save('window.CONVOY_DATA='+JSON.stringify({retrieved,tiles:tiles.map(t=>({x:t.x,y:t.y,b:b64(t.b)})),bridges:strip(D.bridges),fuel:D.fuelFrom==='OpenStreetMap'?strip(D.fuel):null})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
 const prep=a=>a?.forEach(o=>Object.assign(o,near(o.lon,o.lat)));
 
@@ -535,7 +542,7 @@ $('go').onclick=async()=>{
   await dressed;D=D0;if(window.FORCE_DRAPE)hasTerrain=true;await buildLines();await buildPins();drawCorridor();
   
   bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('g3dN').textContent=googleHint();$('key').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
-  window.convoy={D,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
+  window.convoy={D,pins:()=>pins,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
   play().then(size);
  }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}
 };

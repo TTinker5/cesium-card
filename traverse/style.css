@@ -108,14 +108,42 @@ dialog { color: var(--ink); } .dlg { border: 0; border-radius: 16px; padding: 0;
 
 /* Panels float over the globe as glass. While someone types on the opening screen, the examples step aside. */
 #sheet, #side, #legend { background: none; }
-#sheet::before, #side::before, #legend::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--paper) 93%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+#sheet::before, #side::before, #legend::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--paper) 76%, transparent); -webkit-backdrop-filter: blur(7px) saturate(1.4); backdrop-filter: blur(7px) saturate(1.4); }
 #side, #legend { isolation: isolate; }
-.start #sheet { transition: opacity .22s, translate .22s, visibility .22s; }
-@media (min-width: 760px) { .start #sheet::before { background: color-mix(in srgb, var(--paper) 88%, transparent); } }
-.start #ask { transition: bottom .24s ease-out; }
-.start.typing #sheet { opacity: 0; visibility: hidden; translate: 0 28px; pointer-events: none; }
-@media (min-width: 760px) { .start.typing #ask { bottom: 34px; } }
-@media (min-width: 1100px) { .start #sheet { width: min(1120px, calc(100vw - 40px)); } .start #starters { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+#sheet, #side, #legend { --ink2: #38423d; --rev: #562a8a; --line: rgb(23 32 28 / .2); --rev2: rgb(255 255 255 / .62); --paper2: rgb(255 255 255 / .4); }
 @media (max-width: 759px) { #globe { transition: translate .24s ease-out; } .start.typing #globe { translate: 0 64px; } .asking #sugg button:nth-child(n+3) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .start #sheet, .start #ask, #globe { transition: none; } }
 body.start, body.typing { background: #000; }
+
+/* Opening screen: globe, question box, and a row of small buttons. The examples unfold above the box as clear dark glass. */
+#tryrow { display: none; }
+.start #tryrow { display: flex; gap: 8px; position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 34px; }
+#tryrow button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 22px; color: #fff; font-size: 15px; font-weight: 500; background: rgb(14 20 18 / .56); border: 1px solid rgb(255 255 255 / .26); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#tryrow button:hover { background: rgb(60 70 66 / .7); } #try { padding: 0 14px 0 18px; } #try .ic { width: 18px; height: 18px; transition: rotate .2s; } #try[aria-expanded="true"] .ic { rotate: 180deg; }
+.start #sheet { --ink: #fff; --ink2: #dbe1dd; --rev: #e0cdff; --line: rgb(255 255 255 / .24); --rev2: rgb(255 255 255 / .16); color: #fff; box-shadow: none; pointer-events: none; height: auto; padding-bottom: 0; bottom: 160px; max-height: calc(100dvh - 240px); border-radius: 16px; }
+.start #sheet::before { background: rgb(14 20 18 / .56); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgb(255 255 255 / .16); }
+.start #sheet .scroll { pointer-events: auto; text-shadow: 0 1px 2px rgb(0 0 0 / .55); }
+.start #sheet .scroll, .start #sheet::before { transition: opacity .2s, translate .2s, visibility .2s; }
+.start:not(.ideas) #sheet .scroll, .start:not(.ideas) #sheet::before, .start.typing #sheet .scroll, .start.typing #sheet::before { opacity: 0; visibility: hidden; translate: 0 18px; pointer-events: none; }
+.start #sheet .acts, .start #sheet .grab { display: none; }
+.start .brand { --ink: #17201c; --rev: #6e3fa3; color: var(--ink); pointer-events: auto; }
+.start #welcome h1 { padding-right: 0; } .start #resume { margin-right: 0; }
+.start #ask { bottom: 88px; }
+@media (min-width: 1100px) { .start #sheet { width: min(1120px, calc(100vw - 40px)); } .start #starters { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+@media (max-width: 759px) {
+  .start #tryrow { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .start #ask { bottom: calc(62px + env(safe-area-inset-bottom)); } .start.asking #ask { bottom: auto; }
+  .start #sheet, .start #sheet[data-h] { left: 12px; right: 12px; height: auto; max-height: 50dvh; bottom: calc(124px + env(safe-area-inset-bottom)); }
+  .start .brand { position: fixed; left: 10px; top: calc(34px + env(safe-area-inset-top)); background: var(--paper); border-radius: 11px; padding: 8px 14px 8px 10px; box-shadow: var(--shadow); }
+}
+@media (prefers-reduced-motion: reduce) { .start #sheet .scroll, .start #sheet::before, #globe { transition: none; } }
+
+#tryrow button { white-space: nowrap; } .start.typing #sugg button:nth-child(n+3) { display: none; }
+#fold .ic { transition: rotate .2s; }
+@media (min-width: 760px) {
+  #sheet { transition: none; }
+  .folded { --sheet: 0px; } .folded #sheet { width: min(330px, calc(100vw - 110px)); bottom: auto; height: auto; max-height: 60vh; }
+  .folded .acts button:not(#fold) { display: none; } .folded #fold .ic { rotate: 180deg; }
+  .folded #sheet > header { border-bottom: 0; } .folded #recipe > *:not(#answer, #trouble), .folded #answer li:nth-child(n+2), .folded #welcome { display: none !important; } .folded #answer button { font-size: 15.5px; }
+}
+@media (max-width: 759px) { #fold .ic { rotate: -90deg; } #sheet[data-h="peek"] #fold .ic { rotate: 90deg; } .start.asking .brand { visibility: hidden; } .acts button { width: 40px; } }
+#menu2 .ic { stroke-width: 3; }

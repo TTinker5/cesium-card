@@ -113,6 +113,7 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
   if (S.arc) {
     const r = await arcgis(S.arc, { bbox: S.need === "area" ? bbox : null, where: S.where, fields: S.fields, simplify: S.simplify, who: S.by, onStep }); let fs = r.features.filter((f) => f.geometry).map(rename(S));
     if (id === "bridges") { const st = { A: "open", B: "open, posting recommended", D: "open, temporary supports", E: "open, temporary structure", G: "new, not yet open", K: "closed", P: "posted for load", R: "posted for other limits" }; const u = new Map(); for (const f of fs) { const p = f.properties, k = p.structure_id; if (u.has(k)) continue; for (const c of ["name", "crosses"]) p[c] = p[c]?.trim() || null; u.set(k, f); p.status = st[p.status_code] || null; p.over_water = /RIVER|CREEK|\bCR\b|BRANCH|\bBR\b|STREAM|LAKE|FORK|SWANNANOA|FRENCH BROAD|WATER/i.test(p.crosses || "") ? 1 : 0; delete p.status_code; } fs = [...u.values()]; }
+    if (id === "landslides") for (const f of fs) { const h = f.properties.hit; f.properties.hit = h === "NONE" ? "nothing built" : h === "UNCLEAR" ? "unclear" : h?.toLowerCase() || null; }
     if (id === "femaflood") for (const f of fs) f.properties.meaning = /FLOODWAY/i.test(f.properties.detail || "") ? "Floodway" : f.properties.special_hazard_area === "T" ? "1% chance each year" : "0.2% chance each year";
     return { features: fs, cut: r.cut };
   }

@@ -1,0 +1,35 @@
+# Traverse
+
+Ask a question about a place, see how the answer was worked out, change any word, run it again somewhere else.
+
+Live: https://ttinker5.github.io/cesium-card/traverse/ (data status: `sources.html`)
+
+Every analysis is a list of plain sentences. Each sentence is a step, a map layer and a record of the method at once. Purple words are the parameters. Change one and everything after it recalculates in the browser. There is no server.
+
+## Run and change it
+
+    npm install
+    npm run build     # bundles src/ into app.js, worker.js and check.js, and stamps index.html
+    npm test          # needs Python with rasterio, pyproj, shapely, scipy, networkx, pysheds, and GDAL's command line tools
+
+It's a static site: serve the folder with anything. `?flat` forces the flat map.
+
+| File | What it holds |
+|---|---|
+| `src/engine.js` | The math: terrain, flood (HAND), visibility, distance, road network. No browser code. |
+| `src/ops.js` | Step definitions: the sentence, parameters, method and limits. Add a step here and in `run.js`. |
+| `src/sources.js` | The data catalog. Most new datasets need only an entry here. |
+| `src/fetchers.js`, `src/imagery.js` | Turn catalog entries into features and pictures. |
+| `src/parse.js` | Turns everyday requests into steps, on the device. |
+| `src/ai.js` | Optional: open-ended requests through the visitor's own Claude key. Claude proposes steps; the engine computes. |
+| `src/view3d.js`, `src/view2d.js` | The CesiumJS globe, and a flat map for machines without WebGL. |
+
+## Keys
+
+None are needed for the public catalog. Visitors can add their own Cesium ion, ArcGIS or Claude key under More > Accounts and keys. Keys stay in that browser, go only to the host they were saved for, and are never put in links or files. Never commit one here.
+
+## Limits
+
+This is a screening tool. The flood step raises every river by one amount and has no flow, levees, culverts or rain. It isn't a flood map, an engineering study or an evacuation order. Each step lists its own limits in the app.
+
+Third-party data keeps its own license; the app shows it with each layer. Street data: (c) OpenStreetMap contributors (ODbL), (c) OpenMapTiles, served by OpenFreeMap.

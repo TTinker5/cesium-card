@@ -232,7 +232,7 @@ function compare(id) { compareId = id; const b = $("#split"); b.hidden = !id; if
 
 // ---------- asking ----------
 async function submitAsk(text) {
-  const t = text.trim(); if (!t) return; const inp = $("#q"); inp.value = ""; sugg(); inp.blur(); const R = understand(t, { steps: doc.steps, us: fmt.isUS() }), key = secrets.get("claude");
+  const t = text.trim(); if (!t) return; const inp = $("#q"); inp.value = ""; sugg(); inp.blur(); const tidy = (x) => x.toLowerCase().replace(/[^a-z0-9 ]/g, ""), own = STARTERS.find((x) => tidy(x.ask) === tidy(t)); if (own && !doc.steps.length) return runStarter(own); const R = understand(t, { steps: doc.steps, us: fmt.isUS() }), key = secrets.get("claude");
   if (R.action) return actions[R.action]?.(); if (R.remove) return removeStep(R.remove); if (R.hide || R.show) { const s = step(R.hide || R.show); s.hidden = !!R.hide; commit(true); syncMap(); return toast(`${cap(short(s))} ${R.hide ? "hidden" : "shown"}`); } if (R.notThere) return toast(`There's no \u201c${R.notThere}\u201d in your steps to remove.`);
   if (key && (R.unknown || R.guess || R.ignored?.length)) return askAI(t, key); if (R.unknown) return unknown(t);
   if (R.guess) { let L; try { L = (await geocode(R.place)).filter((x) => x.exact); } catch (e) { return toast(e.message); } if (!L.length) return unknown(t); if (L.length === 1 && !doc.steps.length) return setPlace(boxFor(L[0])); const g = await choosePlace(L, doc.steps.length ? "Move this analysis to a place?" : "Which place?"); return g && setPlace(boxFor(g)); }

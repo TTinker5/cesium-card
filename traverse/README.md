@@ -20,6 +20,7 @@ It's a static site: serve the folder with anything. `?flat` forces the flat map.
 | `src/ops.js` | Step definitions: the sentence, parameters, method and limits. Add a step here and in `run.js`. |
 | `src/sources.js` | The data catalog. Most new datasets need only an entry here. |
 | `src/fetchers.js`, `src/imagery.js` | Turn catalog entries into features and pictures. |
+| `src/space.js` | Satellite positions and flyovers, rocket paths, launch weather, aurora. `data/orbits.csv` is a small backup for when CelesTrak, which allows one download per list every two hours, says no. |
 | `src/parse.js` | Turns everyday requests into steps, on the device. |
 | `src/ai.js` | Optional: open-ended requests through the visitor's own Claude key. Claude proposes steps; the engine computes. |
 | `src/view3d.js`, `src/view2d.js` | The CesiumJS globe, and a flat map for machines without WebGL. |

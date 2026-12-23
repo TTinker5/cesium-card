@@ -85,6 +85,9 @@ function clip(v,w){
 /* ---------- sources ---------- */
 const RBT='https://tileserver.releasablebasemaptiles.io/data/RBT/{z}/{x}/{y}.pbf',Z=13;
 const NBI='https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query';
+/* The same Army data, drawn by the server as map pictures. Only the area around the route is requested */
+const RASTERS=[['RBT-TOPO','Topographic'],['RBT-LIGHT','Light'],['RBT-GRAY','Gray'],['RBT-BROWN','Brown'],['RBT-DARK','Dark'],['RBT-OVERLAY','Labels over imagery']];
+const rasUrl=id=>`https://tileserver.releasablebasemaptiles.io/styles/${id}/512/{z}/{x}/{y}.png`;
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function getJson(url,{tries=3,timeout=30000,...o}={}){
  for(let i=0;;i++){
@@ -226,6 +229,7 @@ let D0,width=500,veh=SCN.veh;$('name').textContent=SCN.title;const say=(a,b)=>{c
  for(const [k,f] of [['bridges',loadBridges],...SCN.places.map(k=>[k,PLACES[k].load])])try{out[k]=await f();out[k].forEach(o=>Object.assign(o,near(o.lon,o.lat)));say(k,out[k].length+' found'+(PLACES[k]&&k!=='fuel'?': '+out[k].sort((a,b)=>a.s-b.s).map(o=>o.name+' (km '+(o.s/1000).toFixed(1)+')').join('; '):''))}catch(e){say(k,'FAILED: '+e.message)}
  if(out.bridges){const show=b=>`${side(b)||'unclear'}: ${b.on} at ${b.over}, ${low(b)??'no clearance'} (km ${(b.s/1000).toFixed(1)})`,on=out.bridges.filter(onRoute);say('problem bridges at '+veh+' m',on.filter(issue).map(show).join('; ')||'none');say('lowest on the route',on.filter(b=>low(b)).sort((a,b)=>low(a)-low(b)).slice(0,8).map(show).join('; '))}
  try{const t=await loadTiles();say('Army basemap tiles',t.length+' read, '+Math.round(t.reduce((n,q)=>n+q.b.length,0)/1024)+' KB kept');D0=await decode(t);for(const k of ['roads','rail','streams','water','buildings','military'])say(k,D0[k].length+' pieces');const c=streetCheck();say('route on mapped streets',`${(c.within5*100).toFixed(1)}% within 5 m, ${(c.within10*100).toFixed(1)}% within 10 m, largest gap ${c.worst} m`)}catch(e){say('Army basemap tiles','FAILED: '+e.message)}
+ const mid=along(LEN/2),res=await Promise.all(RASTERS.map(([id,n])=>new Promise(ok=>{const g=new Image();g.crossOrigin='anonymous';g.onload=()=>ok(n+' ok');g.onerror=()=>ok(n+' FAILED');setTimeout(()=>ok(n+' slow'),25000);g.src=rasUrl(id).replace('{z}',14).replace('{x}',Math.floor(tileX(mid[0])*2)).replace('{y}',Math.floor(tileY(mid[1])*2))})));say('Army raster maps',res.join(', '));
  $('msg').textContent='Finished'})();
 }
 </script></html>

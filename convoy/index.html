@@ -50,6 +50,8 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 #pick{display:grid;grid-template-columns:.8fr 1.1fr 1fr;border:1px solid var(--ink);border-radius:4px;overflow:hidden;margin:0 0 16px}#pick a{color:var(--ink);text-decoration:none;font-weight:600;text-align:center;min-height:46px;padding:11px 8px}#pick a:hover{background:#eef0f1}#pick a[aria-current]{background:var(--ink);color:#fff}#pick a:focus-visible{outline-offset:-4px}
 #meds{list-style:none;margin:0;padding:0}#meds button{width:100%;text-align:left;font-weight:500;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;display:flex;justify-content:space-between;gap:12px}#meds span:last-child{flex:none;color:var(--mute);white-space:nowrap}
 #srcList{list-style:none;margin:0 0 8px;padding:0;overflow-wrap:anywhere}#srcList li{border-top:1px solid var(--line);padding:10px 0}#srcList b{font-weight:600;display:block}#srcList a{color:var(--ink);display:inline-block;padding:3px 0}#srcList p{margin:0}
+#ras{font:600 16px Barlow,sans-serif;min-height:44px;max-width:210px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);padding:0 8px}#ras:disabled{opacity:.45}
+#rasTop{border:1px solid var(--line);border-radius:4px;margin:4px 0 12px;padding:4px 12px 8px;display:grid;grid-template-columns:1fr 1fr}#rasTop legend{font-weight:600;padding:0 4px}#rasTop label{display:flex;gap:8px;align-items:center;min-height:40px}#rasTop input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 #ride{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot,44px) + 14px);width:min(720px,calc(100% - 24px));background:#fff;border-radius:6px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr auto auto auto;gap:6px 12px;align-items:center}
 #ride .row{grid-column:1/-1}#ride select{font:600 16px Barlow,sans-serif;min-height:46px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);padding:0 8px}#rideGo{min-width:92px}
 body.riding #panel,body.riding #key{display:none!important}
@@ -91,6 +93,9 @@ body.riding #panel,body.riding #key{display:none!important}
 
   <label class="row" for="g3d" style="min-height:44px;align-items:center"><b>Google photorealistic 3D</b><input type="checkbox" id="g3d" style="width:22px;height:22px;accent-color:var(--ink)"></label>
   <p class="mute" id="g3dN" role="status"></p>
+  <label class="row" for="ras" style="align-items:center"><b>Army raster map</b><select id="ras"><option value="">Off</option></select></label>
+  <p class="mute" id="rasN" role="status" style="margin-top:6px"></p>
+  <fieldset id="rasTop" hidden><legend>Vector layers on top</legend></fieldset>
 
   <div id="medBox" hidden><h2 id="medT"></h2><ul id="meds"></ul><p class="mute" id="medN"></p></div>
 
@@ -217,6 +222,9 @@ function clip(v,w){
 /* ---------- sources ---------- */
 const RBT='https://tileserver.releasablebasemaptiles.io/data/RBT/{z}/{x}/{y}.pbf',Z=13;
 const NBI='https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query';
+/* The same Army data, drawn by the server as map pictures. Only the area around the route is requested */
+const RASTERS=[['RBT-TOPO','Topographic'],['RBT-LIGHT','Light'],['RBT-GRAY','Gray'],['RBT-BROWN','Brown'],['RBT-DARK','Dark'],['RBT-OVERLAY','Labels over imagery']];
+const rasUrl=id=>`https://tileserver.releasablebasemaptiles.io/styles/${id}/512/{z}/{x}/{y}.png`;
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function getJson(url,{tries=3,timeout=30000,...o}={}){
  for(let i=0;;i++){
@@ -421,11 +429,30 @@ async function buildLines(){
 function groundRoute(classificationType){const set=chunks.filter(c=>c.kind==='route').map(c=>({pts:c.pts,s:c.s,shown:false}));
  return {set,prim:scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:set.map((c,i)=>new C.GeometryInstance({id:i,geometry:new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(c.pts.flat()),width:STYLE.route[0],granularity:0}),
   attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(STYLE.route[1]),show:new C.ShowGeometryInstanceAttribute(false)}})),appearance:new C.PolylineColorAppearance(),classificationType,allowPicking:false}))}}
+/* Raster map choice. With one on, vector layers start hidden and each can be drawn on top. This changes the map only, never the package */
+let rasPick='',rasLayer=null,rasOn='';const top={roads:false,rail:false,water:false,buildings:false,military:false};
+const drawn=k=>rasOn?top[k]:on[k];
+const INK={service:'#6b5a4a',local:'#3b4650',minor:'#1f2a33',major:'#0b1116',rail:'#7a2fb8',streams:'#0a5f8f'};
+let inked=false;
+function ink(dark){if(dark===inked)return;inked=dark;for(const L of lineSets){const k=L.set[0].style;if(!INK[k])continue;const m=new C.BufferPolylineMaterial({color:dark?col(INK[k]):STYLE[k][1],width:STYLE[k][0]});for(let i=0;i<L.set.length;i++){L.col.get(i,one);one.setMaterial(m)}}}
+function applyRaster(){
+ const id=googleOn?'':rasPick,say=t=>$('rasN').textContent=t;
+ if(id!==rasOn){rasOn=id;if(rasLayer){viewer.imageryLayers.remove(rasLayer);rasLayer=null}
+  if(id){const lon=R.map(p=>p[0]),lat=R.map(p=>p[1]),p=new C.UrlTemplateImageryProvider({url:rasUrl(id),tileWidth:512,tileHeight:512,maximumLevel:18,rectangle:C.Rectangle.fromDegrees(Math.min(...lon)-.9,Math.min(...lat)-.6,Math.max(...lon)+.9,Math.max(...lat)+.9),
+    credit:new C.Credit('RBT raster: Army Geospatial Center, \u00a9 OpenStreetMap contributors, FieldMaps, Natural Earth, Overture Maps Foundation, ESA WorldCover, USGS, NGA, OurAirports, NASADEM, ArcticDEM, GMTED2010')});
+   p.errorEvent.addEventListener(e=>{if(e.timesRetried<2)e.retry=true;else if(rasOn===id)say('Some map tiles did not load from the Army server.')});
+   rasLayer=viewer.imageryLayers.addImageryProvider(p)}
+  usgs.show=!id||id==='RBT-OVERLAY';ink(!!id&&id!=='RBT-DARK'&&id!=='RBT-OVERLAY')}
+ $('ras').disabled=googleOn;$('rasTop').hidden=!id;say(googleOn?'Off while Google 3D is on.'+(rasPick?' It comes back when you turn Google off.':''):id?'Map view only. The download is not affected.':'');
+ if($('sources').open)sources()}
+for(const [id,n] of RASTERS){const o=document.createElement('option');o.value=id;o.textContent=n;$('ras').append(o)}
+for(const [k,n] of [['roads','Roads'],['rail','Rail'],['water','Water'],['buildings','Buildings'],['military','Military']]){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.id='top-'+k;c.onchange=()=>top[k]=c.checked;l.append(c,n);$('rasTop').append(l)}
+$('ras').onchange=()=>{rasPick=$('ras').value;applyRaster()};
 let route=null,houses=null;const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
 const one=new C.BufferPolyline(),onePoly=new C.BufferPolygon();
-function syncLines(){for(const L of lineSets)for(let i=0;i<L.set.length;i++){const c=L.set[i],s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on[c.kind]);if(s!==c.shown){L.col.get(i,one);one.show=s;c.shown=s}}
- if(houses)for(let i=0;i<houses.items.length;i++){const b=houses.items[i],s=on.buildings&&b.s<=wave&&b.d<=width;if(s!==b.shown){houses.c.get(i,onePoly);onePoly.show=s;b.shown=s}}
- if(ground){if(ground.water)ground.water.c.show=on.water;if(ground.military)ground.military.c.show=on.military}
+function syncLines(){for(const L of lineSets)for(let i=0;i<L.set.length;i++){const c=L.set[i],s=c.s<=wave&&c.d<=width&&(c.kind==='route'||drawn(c.kind));if(s!==c.shown){L.col.get(i,one);one.show=s;c.shown=s}}
+ if(houses)for(let i=0;i<houses.items.length;i++){const b=houses.items[i],s=drawn('buildings')&&b.s<=wave&&b.d<=width;if(s!==b.shown){houses.c.get(i,onePoly);onePoly.show=s;b.shown=s}}
+ if(ground){if(ground.land)ground.land.c.show=!rasOn;if(ground.water)ground.water.c.show=drawn('water');if(ground.military)ground.military.c.show=drawn('military')}
  for(const g of [route,googleRoute])if(g?.prim.ready)g.set.forEach((c,i)=>{const s=c.s<=wave;if(s!==c.shown){c.attr??=g.prim.getGeometryInstanceAttributes(i);c.attr.show=s?SHOW:HIDE;c.shown=s}})}
 /* Google Photorealistic 3D Tiles, shown only inside the corridor. The terrain gets the matching hole, so the two never overlap.
    The draped RBT layers are painted on that terrain, so they step aside while Google is on; the route is drawn on the Google surface instead */
@@ -438,11 +465,11 @@ function clipGoogle(){
  googleEdge=scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:rings.map(ring=>new C.GeometryInstance({geometry:new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(clean(ring.slice(0,-1)).flat()),width:3,loop:true}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#ff6a13'))}})),appearance:new C.PolylineColorAppearance(),classificationType:C.ClassificationType.BOTH,allowPicking:false}));
 }
 async function setGoogle(want){
- const job=++googleJob,say=t=>$('g3dN').textContent=t;googleOn=want;
+ const job=++googleJob,say=t=>$('g3dN').textContent=t;googleOn=want;applyRaster();
  if(want&&!google){say('Loading Google 3D');
   try{const t=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{showCreditsOnScreen:true,maximumScreenSpaceError:small?28:16,cacheBytes:(small?96:512)*1048576,maximumCacheOverflowBytes:(small?64:256)*1048576});
    if(google)t.destroy();else{t.show=false;google=scene.primitives.add(t)}}
-  catch(e){console.error(e);if(job===googleJob){googleOn=false;$('g3d').checked=false;say('Google 3D did not load. Check that the ion token can read Google Photorealistic 3D Tiles. '+(e.message||''))}return}
+  catch(e){console.error(e);if(job===googleJob){googleOn=false;applyRaster();$('g3d').checked=false;say('Google 3D did not load. Check that the ion token can read Google Photorealistic 3D Tiles. '+(e.message||''))}return}
   if(job!==googleJob)return}
  if(want&&!googleRoute)googleRoute=groundRoute(C.ClassificationType.CESIUM_3D_TILE);
  if(google)google.show=want;if(googleRoute)googleRoute.prim.show=want;if(route)route.prim.show=!want;if(osm)osm.show=!want;
@@ -639,7 +666,8 @@ function sources(){
   ['Route',SCN.routedBy||'OpenStreetMap, routed with '+(SCN===SCENARIOS.vip?'OSRM':'OSRM and Valhalla'),osmLink,'\u00a9 OpenStreetMap contributors, ODbL 1.0',SCN.routeState||'Fixed sample route, saved 2026-12-23'],
   ['Bridges and clearances','National Bridge Inventory, USDOT and FHWA',NBI.replace('/query',''),'Public domain',read(true)],
   ...(SCN.fixed?[['Course, water and first aid','Army Ten-Miler course page','https://www.armytenmiler.com/live-race-info/course/','Map is the 2022 edition, still posted','Water and first aid positions are read off it, so approximate'],['Course turn list','DC Homeland Security and Emergency Management','https://hsema.dc.gov/event/army-ten-miler-8','Public notice for the 2025 race','Used to confirm each street']]:[]),...SCN.places.filter(k=>!PLACES[k].fixed).map(k=>{const [n,u,l,ok]=place[k]();return [PLACES[k].name,n,u,l,read(ok)]}),
-  ['Imagery','USGS The National Map','https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer','Public domain','Map background only, not in the package']];
+  ...rasOn&&rasOn!=='RBT-OVERLAY'?[]:[['Imagery','USGS The National Map','https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer','Public domain','Map background only, not in the package']]];
+ if(rasOn)rows.push(['Raster map: '+RASTERS.find(q=>q[0]===rasOn)[1],'Releasable Basemap Tiles, Army Geospatial Center','https://tileserver.releasablebasemaptiles.io/','Includes OpenStreetMap, Overture Maps and ESA WorldCover data','Map view only, not in the package']);
  if(hasTerrain)rows.push(['Terrain','Cesium World Terrain','https://cesium.com/platform/cesium-ion/content/cesium-world-terrain/','Cesium ion terms','Map view only, not in the package']);
  if(osm)rows.push(['3D buildings outside the package','Cesium OSM Buildings','https://cesium.com/platform/cesium-ion/content/cesium-osm-buildings/','\u00a9 OpenStreetMap contributors, ODbL 1.0','Map view only, not in the package']);
  if(googleOn&&google)rows.push(['Photorealistic 3D','Google Photorealistic 3D Tiles','https://developers.google.com/maps/documentation/tile/3d-tiles','Google Maps Platform terms','Map view only, not in the package']);
@@ -679,7 +707,7 @@ $('go').onclick=async()=>{
   await dressed;D=D0;if(window.FORCE_DRAPE)hasTerrain=true;await buildLines();await buildPins();drawCorridor();
   
   bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('g3dN').textContent=googleHint();$('key').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
-  window.convoy={ride:()=>ride&&{...ride,raised:[...parts?.values()||[]].filter(p=>p.prim).map(p=>p.list.length+(p.prim.ready?'r':''))},D,pins:()=>pins,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
+  window.convoy={raster:()=>({on:rasOn,pick:rasPick,usgs:usgs.show,layers:viewer.imageryLayers.length,top:{...top},land:ground?.land?.c.show,ink:inked}),ride:()=>ride&&{...ride,raised:[...parts?.values()||[]].filter(p=>p.prim).map(p=>p.list.length+(p.prim.ready?'r':''))},D,pins:()=>pins,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
   play().then(size);
  }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}
 };

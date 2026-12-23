@@ -9,7 +9,7 @@ export const CATS = ["#1f6fb2", "#d1480c", "#2f7d4a", "#6e3fa3", "#b38600", "#0b
 const FIXED = { status: { open: "#ffffff", closed: "#c8102e", reachable: "#2f7d4a", "cut off": "#e0803a", "not connected": "#9aa0a6" }, result: { clear: "#2f7d4a", blocked: "#c8102e", "first obstruction": "#c8102e" }, meaning: { Floodway: "#0d3566", "1% chance each year": "#3f8fcb", "0.2% chance each year": "#e2a558" }, severity: { Extreme: "#7a0f2b", Severe: "#c8102e", Moderate: "#e0803a", Minor: "#e6c65a", Unknown: "#9aa0a6" }, alert: { Red: "#c8102e", Orange: "#e0803a", Green: "#2f7d4a" } };
 export function ramp(name, t) { const s = RAMPS[name] || RAMPS.purple, x = Math.max(0, Math.min(1, t)) * (s.length - 1), i = Math.min(s.length - 2, Math.floor(x)), a = hex(s[i]), b = hex(s[i + 1]), f = x - i; return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f)); }
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-const canvas = (w, h) => { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h); const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
 // ----- styling: value -> color, plus the legend that explains it -----
 export function columns(features) { const m = new Map(); const step = Math.max(1, Math.floor(features.length / 400)); for (let i = 0; i < features.length; i += step) for (const [k, v] of Object.entries(features[i].properties || {})) { const o = m.get(k) || { num: 0, all: 0 }; if (v !== null && v !== undefined && v !== "") { o.all++; if (typeof v === "number") o.num++; } m.set(k, o); } return [...m].map(([name, o]) => ({ name, numeric: o.all > 0 && o.num / o.all > 0.9, empty: !o.all })); }
@@ -31,16 +31,16 @@ const light = (c) => /^#f/i.test(c); // pale lines get a dark edge so they read 
 const WIDTH = { motorway: 3.4, trunk: 3, primary: 2.6, secondary: 2.1, tertiary: 1.7, minor: 1.1, service: 0.7, track: 0.7 };
 // scale: pixels across the whole world; (ox, oy): pixel offset of the canvas; w,h: canvas size; k: pixel density
 export function paintVector(ctx, L, st, color, scale, ox, oy, w, h, k = 1, opt = {}) {
-  const pad = 14 / scale, ids = L.query([ox / scale - pad, oy / scale - pad, (ox + w) / scale + pad, (oy + h) / scale + pad]); if (!ids.length) return; ids.sort((a, b) => a - b); const zoom = Math.log2(scale / 256 / k), size = (st.size || 1) * k;
+  const few = L.features.length < 1500 ? 5 : 1.6, pad = 14 / scale, ids = L.query([ox / scale - pad, oy / scale - pad, (ox + w) / scale + pad, (oy + h) / scale + pad]); if (!ids.length) return; ids.sort((a, b) => a - b); const zoom = Math.log2(scale / 256 / k), size = (st.size || 1) * k;
   const path = (r, close) => { let px = NaN, py = NaN; for (let i = 0; i < r.length; i += 2) { const x = r[i] * scale - ox, y = r[i + 1] * scale - oy; if (i && i < r.length - 2 && Math.abs(x - px) < 0.6 && Math.abs(y - py) < 0.6) continue; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); px = x; py = y; } if (close) ctx.closePath(); };
   ctx.lineJoin = ctx.lineCap = "round"; const groups = new Map();
   for (const i of ids) { if (opt.show && !opt.show(i)) continue; const f = L.features[i], c = color(f), g = L.geo[i]; let q = groups.get(c); if (!q) groups.set(c, (q = [])); q.push(i); }
   for (const [c, list] of groups) {
     ctx.fillStyle = c; ctx.strokeStyle = c;
     ctx.beginPath(); let any = false, tiny = [];
-    for (const i of list) { const g = L.geo[i]; if (!g.a.length) continue; if ((g.b[2] - g.b[0]) * scale < 1.6 * k && (g.b[3] - g.b[1]) * scale < 1.6 * k) { tiny.push(g); continue; } any = true; for (const p of g.a) for (const r of p) path(r, true); }
+    for (const i of list) { const g = L.geo[i]; if (!g.a.length) continue; if ((g.b[2] - g.b[0]) * scale < few * k && (g.b[3] - g.b[1]) * scale < few * k) { tiny.push(g); continue; } any = true; for (const p of g.a) for (const r of p) path(r, true); }
     if (any) { ctx.globalAlpha = st.fill ?? 0.55; ctx.fill("evenodd"); ctx.globalAlpha = 1; if (zoom > 11.5 || list.length < 400) { ctx.lineWidth = Math.max(0.6, zoom > 15 ? 1.6 : 1) * size; ctx.stroke(); } }
-    if (tiny.length) { const s = 1.5 * k; for (const g of tiny) ctx.fillRect(g.b[0] * scale - ox, g.b[1] * scale - oy, s, s); }
+    if (tiny.length) { const s = Math.max(1.5, few - 1) * k; for (const g of tiny) ctx.fillRect(g.b[0] * scale - ox, g.b[1] * scale - oy, s, s); }
     const byW = new Map(); for (const i of list) { const g = L.geo[i]; if (!g.l.length) continue; const p = L.features[i].properties, b = p.class && WIDTH[p.class] ? WIDTH[p.class] : p.index === 0 ? 0.7 : p.elevation_m !== undefined ? 1.3 : 2.4; if (p.class && ((zoom < 12 && b < 1.5) || (zoom < 10 && b < 2.2)) && p.status !== "closed" && !opt.all) continue; const open = p.status === "open"; if (open && zoom < 13 && b < 1.5) continue; const ww = b * size * (open ? 0.6 : 1) * (p.class ? Math.max(0.6, Math.min(2, (zoom - 9) / 3.4)) : 1); if (!byW.has(ww)) byW.set(ww, []); byW.get(ww).push(g); }
     for (const [ww, gs] of byW) { if (light(c)) { ctx.lineWidth = ww + 1.6 * k; ctx.strokeStyle = "rgba(23,32,28,.75)"; ctx.beginPath(); for (const g of gs) for (const l of g.l) path(l); ctx.stroke(); ctx.strokeStyle = c; } ctx.lineWidth = ww; ctx.beginPath(); for (const g of gs) for (const l of g.l) path(l); ctx.stroke(); }
     if (opt.points !== false) for (const i of list) { const g = L.geo[i]; if (!g.p.length) continue; const r = (opt.radius ? opt.radius(L.features[i]) : 5) * size; for (const p of g.p) { ctx.beginPath(); ctx.arc(p[0] * scale - ox, p[1] * scale - oy, r, 0, 7); ctx.fill(); ctx.lineWidth = 1.4 * k; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.strokeStyle = c; } }

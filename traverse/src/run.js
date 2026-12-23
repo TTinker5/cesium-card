@@ -54,7 +54,9 @@ export async function run(op, p, { area, key, tick, tokens = {}, features: given
       const T = await dem(area, tick), hk = area.join() + p.water; if (!hands.has(hk)) { const riv = X.burn(T.g, W.features); if (!riv.some((v) => v)) throw new Trouble("The rivers are smaller than one elevation cell here."); hands.set(hk, { ...X.hand(T.g, T.dem, riv), riv }); }
       const H = hands.get(hk), d = clipTo(T.g, X.floodDepth(H, T.dem, p.rise), area, 0); if (p.rise <= 0) d.fill(0);
       let deep = 0, land = 0; for (let j = 0, k = 0; j < T.g.h; j++) for (let i = 0; i < T.g.w; i++, k++) if (d[k] > 0) { if (!H.riv[k]) land += T.g.dx[j] * T.g.dy[j]; if (d[k] > deep) deep = d[k]; }
-      R = { kind: "raster", mask: true, grid: T.g, values: d, ramp: "water", unit: "m", label: "Water depth", lo: 0, hi: Math.max(1, Math.min(deep, 8)), cell: T.cell, say: [{ area: land }, " of land under water"], n: land, nk: "area" }; break;
+      // How much the answer moves if heights are off by a metre either way, a fair error for this elevation data.
+      const landAt = (r) => { const e = clipTo(T.g, X.floodDepth(H, T.dem, r), area, 0); let a = 0; for (let j = 0, k = 0; j < T.g.h; j++) for (let i = 0; i < T.g.w; i++, k++) if (e[k] > 0 && !H.riv[k]) a += T.g.dx[j] * T.g.dy[j]; return a; }, range = p.rise > 0 && !p._quick ? [landAt(Math.max(0, p.rise - 1)), landAt(p.rise + 1)] : null, loose = range && land > 0 && (range[1] - range[0]) / land > 0.5;
+      R = { kind: "raster", range, loose, mask: true, grid: T.g, values: d, ramp: "water", unit: "m", label: "Water depth", lo: 0, hi: Math.max(1, Math.min(deep, 8)), cell: T.cell, say: [{ area: land }, " of land under water"], n: land, nk: "area" }; break;
     }
     case "terrain": {
       const T = await dem(area, tick), v = clipTo(T.g, p.measure === "elevation" ? T.dem : X.terrain(T.g, T.dem, p.measure), area, NaN), s = stats(T.g, v);

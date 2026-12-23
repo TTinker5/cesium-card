@@ -1,5 +1,5 @@
 // Runs one step. Used by the worker, and directly by the test suite.
-import * as X from "./engine.js"; import { loadDem, loadSource, arcgis, get, gaugeMarks, Trouble } from "./fetchers.js"; import { SOURCES } from "./sources.js";
+import * as X from "./engine.js"; import { loadWoods, loadDem, loadSource, arcgis, get, gaugeMarks, Trouble } from "./fetchers.js"; import { SOURCES } from "./sources.js";
 import { contours as d3contours } from "d3-contour"; import buffer from "@turf/buffer"; import intersect from "@turf/intersect";
 export { gaugeMarks, Trouble };
 const store = new Map(), dems = new Map(), hands = new Map();
@@ -71,10 +71,11 @@ export async function run(op, p, { area, key, tick, tokens = {}, features: given
       const T = await dem(area, tick), g = T.g, roads = need(L("roads"), "a roads layer"), sl = X.terrain(g, T.dem, "slope"), rd = X.gridDistance(g, X.burn(g, roads.features.filter((f) => !f.properties.tunnel && !f.properties.bridge && f.properties.class !== "motorway"))), m = new Float32Array(g.w * g.h);
       for (let k = 0; k < m.length; k++) m[k] = sl[k] <= p.slope && rd[k] <= p.road ? 1 : 0;
       const block = (B, pad) => { if (!B) return; const b = B.kind === "raster" ? Uint8Array.from(B.values, (v) => (v > 0 ? 1 : 0)) : X.burn(g, B.features, { touch: true }); if (pad) { const d = X.gridDistance(g, b); for (let k = 0; k < m.length; k++) if (d[k] < pad) m[k] = 0; } else for (let k = 0; k < m.length; k++) if (b[k]) m[k] = 0; };
-      block(L("avoid"), 0); block(L("clear"), 10); block({ features: roads.features }, 6); const c = clipTo(g, m, area, 0), out = [];
-      for (const poly of d3contours().size([g.w, g.h]).thresholds([0.5]).smooth(false)(c)[0].coordinates) { const geometry = { type: "Polygon", coordinates: poly.map((r) => r.map((q) => [X.xToLon(g.x0 + q[0], g.z), X.yToLat(g.y0 + q[1], g.z)])) }, a = X.areaOf(geometry); if (a < p.size) continue; let s = 0, z = 0, n = 0, near = Infinity; eachCell(g, geometry.coordinates, (k) => { s += sl[k]; z += T.dem[k]; near = Math.min(near, rd[k]); n++; }); if (n) out.push(feat(geometry, { area_m2: Math.round(a), acres: +(a / 4046.856).toFixed(1), mean_slope_deg: +(s / n).toFixed(1), elevation_m: Math.round(z / n), road_m: Math.round(near) })); }
-      out.sort((a, b) => b.properties.area_m2 - a.properties.area_m2).forEach((f, i) => { f.properties = { rank: i + 1, ...f.properties }; });
-      R = vec(out, out.length ? [out.length, out.length === 1 ? " site, " : " sites, largest ", { area: out[0].properties.area_m2 }] : ["No ground passes every test"], { noun: "site" }); break;
+      block(L("avoid"), 0); block(L("clear"), 10); block({ features: roads.features }, 6); let woods = null, woodNote = ""; if (p.woods !== "keep") { woods = await loadWoods(g).catch(() => null); if (woods) { for (let k = 0; k < m.length; k++) if (woods[k]) m[k] = 0; } else woodNote = ". Tree cover isn't available here, so trees weren't checked"; }
+      const c = clipTo(g, m, area, 0), room = X.gridDistance(g, Uint8Array.from(c, (v) => (v ? 0 : 1))), out = [];
+      for (const poly of d3contours().size([g.w, g.h]).thresholds([0.5]).smooth(false)(c)[0].coordinates) { const geometry = { type: "Polygon", coordinates: poly.map((r) => r.map((q) => [X.xToLon(g.x0 + q[0], g.z), X.yToLat(g.y0 + q[1], g.z)])) }, a = X.areaOf(geometry); if (a < p.wide * p.wide * 0.7) continue; let s = 0, z = 0, n = 0, near = Infinity, fit = 0; eachCell(g, geometry.coordinates, (k) => { if (room[k] > fit) fit = room[k]; s += sl[k]; z += T.dem[k]; near = Math.min(near, rd[k]); n++; }); fit = Math.max(0, 2 * fit - g.dy[g.h >> 1]); if (n && fit >= p.wide) out.push(feat(geometry, { clear_width_m: Math.round(fit), area_m2: Math.round(a), acres: +(a / 4046.856).toFixed(1), mean_slope_deg: +(s / n).toFixed(1), elevation_m: Math.round(z / n), road_m: Math.round(near) })); }
+      out.sort((a, b) => b.properties.clear_width_m - a.properties.clear_width_m).forEach((f, i) => { f.properties = { rank: i + 1, ...f.properties }; });
+      R = vec(out, out.length ? [out.length, out.length === 1 ? " site, " : " sites, widest ", { len: out[0].properties.clear_width_m }, " across", woodNote] : ["No ground passes every test", woodNote], { noun: "site" }); break;
     }
     case "view": {
       if (!p.at) throw new Trouble("Pick a point on the map to look from."); if (!inside(area, p.at)) throw new Trouble("That point is outside the study area.");

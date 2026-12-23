@@ -1,6 +1,6 @@
 // Turns catalog entries into features. Runs in the worker.
 import { VectorTile } from "@mapbox/vector-tile"; import Pbf from "pbf";
-import * as X from "./engine.js"; import { terrariumHeights } from "./png.js"; import { SOURCES } from "./sources.js";
+import * as X from "./engine.js"; import { terrariumHeights, pngColors } from "./png.js"; import { SOURCES } from "./sources.js";
 
 export class Trouble extends Error {} // an error written for the person using the app
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,6 +34,15 @@ export async function loadDem(bbox, onStep) {
     onStep?.(++n / jobs.length);
   });
   return { g, dem, cell: g.dy[g.h >> 1] };
+}
+
+// Wooded land from the National Land Cover Database (30 m), read from its map colors. null outside the lower 48.
+const WOODS = new Set([0x68ab5f, 0x1c5f2c, 0xb5c58f, 0xb8d9eb]); // deciduous, evergreen, mixed forest, woody wetland
+export async function loadWoods(g) {
+  const b = X.gridBbox(g); if (b[0] < -124.7 || b[2] > -67 || b[1] < 24.6 || b[3] > 49.3) return null; const M = Math.PI * X.A, res = (2 * M) / (256 * 2 ** g.z), k = Math.max(1, Math.round(30 / (res * Math.cos((b[1] * Math.PI) / 180)))), w = Math.ceil(g.w / k), h = Math.ceil(g.h / k), x0 = g.x0 * res - M, y1 = M - g.y0 * res;
+  const u = `https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:3857&bbox=${x0},${y1 - h * k * res},${x0 + w * k * res},${y1}&width=${w}&height=${h}&format=image/png`;
+  const p = pngColors(await get(u, "bin", "The land cover service")), m = new Uint8Array(g.w * g.h); let known = 0; for (const c of p.colors) if (c >= 0 && c !== 0xffffff) known++; if (known < p.colors.length * 0.5) return null;
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (WOODS.has(p.colors[Math.floor(j / k) * p.w + Math.floor(i / k)])) m[j * g.w + i] = 1; return m;
 }
 
 // ---------- Street-level world tiles ----------

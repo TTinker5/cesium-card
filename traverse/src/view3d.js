@@ -6,6 +6,8 @@ export function createView3D(el, creditEl, cb) {
   const scene = viewer.scene, globe = scene.globe, cam = scene.camera, il = viewer.imageryLayers; viewer.resolutionScale = coarse ? Math.min(1.6, devicePixelRatio) : Math.min(1.5, devicePixelRatio); viewer.useBrowserRecommendedResolution = true;
   viewer.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK); globe.baseColor = C.Color.fromCssColorString("#cfd6d2"); globe.depthTestAgainstTerrain = true; globe.showGroundAtmosphere = true; scene.fog.density = 1.2e-4; if (coarse) { globe.tileCacheSize = 40; globe.maximumScreenSpaceError = 2.6; }
   scene.renderError.addEventListener((_, e) => cb.fail?.(e)); const redraw = () => scene.requestRender();
+  // Frames are drawn only when something changes. Cesium can't see our own tiles arriving, so keep drawing until the ground is complete.
+  const beat = setInterval(() => { if (!globe.tilesLoaded || scene.camera._currentFlight) redraw(); }, 60);
 
   // Ground: the same open elevation tiles the analysis reads, so what you see is what was measured.
   const TW = 65, heights = new Map();
@@ -97,5 +99,5 @@ export function createView3D(el, creditEl, cb) {
     north: () => orbit(0, cam.pitch), tilt: () => orbit(cam.heading, cam.pitch < deg(-75) ? deg(-42) : deg(-89.9)), zoom: (d) => { const a = altitude(); d > 0 ? cam.zoomIn(a * 0.4) : cam.zoomOut(a * 0.6); redraw(); },
     compare: (id, x) => { split = id; scene.splitPosition = x ?? 0.5; for (const o of live.values()) apply(o, o.q); redraw(); },
     snapshot: () => { scene.render(); return scene.canvas.toDataURL("image/jpeg", 0.86); }, ion: (t) => { C.Ion.defaultAccessToken = t || C.Ion.defaultAccessToken; }, resize: () => { viewer.resize(); redraw(); },
-    pose: () => { const p = cam.positionCartographic, d = C.Math.toDegrees; return [d(p.longitude), d(p.latitude), p.height, d(cam.heading), d(cam.pitch)].map((v) => +v.toFixed(5)); }, setPose: (p) => { cam.setView({ destination: C.Cartesian3.fromDegrees(p[0], p[1], p[2]), orientation: { heading: deg(p[3]), pitch: deg(p[4]), roll: 0 } }); redraw(); }, busy: () => !globe.tilesLoaded, destroy: () => viewer.destroy() };
+    pose: () => { const p = cam.positionCartographic, d = C.Math.toDegrees; return [d(p.longitude), d(p.latitude), p.height, d(cam.heading), d(cam.pitch)].map((v) => +v.toFixed(5)); }, setPose: (p) => { cam.setView({ destination: C.Cartesian3.fromDegrees(p[0], p[1], p[2]), orientation: { heading: deg(p[3]), pitch: deg(p[4]), roll: 0 } }); redraw(); }, busy: () => !globe.tilesLoaded, destroy: () => { clearInterval(beat); viewer.destroy(); } };
 }

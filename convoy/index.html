@@ -33,6 +33,8 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 .layer label{font-weight:600}
 .layer .n{font-weight:600;font-variant-numeric:tabular-nums}
 .layer p{grid-column:2/4;margin:0}
+.sw{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:1px solid #14171a}.dot{border-radius:50%}
+#key{position:fixed;right:20px;bottom:52px;background:#fff;border-radius:6px;padding:8px 14px;font-size:14px;display:grid;gap:4px}
 .gap{color:var(--gap);font-size:14px}.bad{color:var(--bad);font-size:14px;font-weight:500}
 #checks{list-style:none;margin:0;padding:0}
 #checks button{width:100%;text-align:left;font-weight:500;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 0;display:flex;justify-content:space-between;gap:12px}
@@ -48,9 +50,10 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 #work{height:6px;background:var(--line);margin:8px 0}#work i{display:block;height:100%;width:0;background:var(--route)}
 [hidden]{display:none!important}
 @media(max-width:700px){
+ #key{left:10px;right:10px;top:10px;bottom:auto;grid-template-columns:auto auto;gap:3px 14px;padding:8px 12px}#card:not([hidden])~#key{display:none}
  #panel{left:0;right:0;top:auto;bottom:34px;width:auto;max-height:52%;border-radius:10px 10px 0 0;padding:18px 16px}
  #card{left:10px;right:10px;top:10px;width:auto}
- h1{font-size:27px}#foot{padding:3px 12px;font-size:12px;line-height:1.2}#panel{bottom:52px}
+ h1{font-size:27px}#foot{padding:3px 12px;font-size:12px;line-height:1.2}#panel{bottom:66px}
 }
 </style>
 </head>
@@ -60,7 +63,7 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 <main id="panel">
  <section id="start">
   <h1>Fort Belvoir to Fort McNair</h1>
-  <p>Roads, bridge clearances and fuel along 29.9 km, cut to the corridor and ready to download.</p>
+  <p>Army basemap data, bridge clearances and fuel along 29.9 km, cut to the corridor and ready to download.</p>
   <button class="go" id="go">Build the package</button>
   <div id="loading" hidden><div id="work"><i></i></div><p class="mute" id="msg" role="status"></p></div>
   <p class="mute" style="margin-top:12px">Sample route. Any router that outputs GeoJSON can replace it.</p>
@@ -87,8 +90,6 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
  <details id="settings"><summary class="mute" style="cursor:pointer;padding:10px 0">Map settings</summary>
   <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
   <input type="password" id="tok" autocomplete="off">
-  <label for="rbt" class="mute">RBT tile URL, .png or .pbf, with {z}/{x}/{y}</label>
-  <input type="text" id="rbt" placeholder="https://.../{z}/{x}/{y}.png" autocomplete="off">
   <button id="apply">Save and reload</button>
   <button class="link" id="snap" hidden>Save data for offline demo</button>
   <p class="mute" id="setMsg" role="status"></p>
@@ -96,6 +97,7 @@ input[type=text],input[type=password]{width:100%;font:16px Barlow,sans-serif;pad
 </main>
 
 <aside id="card" hidden><button id="x" aria-label="Close">×</button><h2 id="cardT"></h2><dl id="cardD"></dl></aside>
+<div id="key" hidden><span><i class="sw dot" style="background:#f2f4f5"></i>Bridge</span><span><i class="sw dot" style="background:#ff3b47"></i>Low or listed closed</span><span><i class="sw dot" style="background:#ffc233"></i>Clearance missing</span><span><i class="sw dot" style="background:#37cdf0"></i>Fuel station</span></div>
 <div id="foot">Demo with public data. Not for navigation. Not an official Army product. <span id="credits"></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
@@ -165,7 +167,7 @@ function clip(v,w){
 }
 
 /* ---------- sources ---------- */
-const TIGER='https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer/';
+const RBT='https://tileserver.releasablebasemaptiles.io/data/RBT/{z}/{x}/{y}.pbf',Z=13;
 const NBI='https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query';
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function getJson(url,{tries=3,timeout=30000,...o}={}){
@@ -177,18 +179,63 @@ async function getJson(url,{tries=3,timeout=30000,...o}={}){
 function box(from,to){const pts=R.filter((_,i)=>S[i]>=from&&S[i]<=to).concat([along(from),along(to)]),px=(MAXW+60)/MX,py=(MAXW+60)/MY;
  const a=pts.map(p=>p[0]),b=pts.map(p=>p[1]);return [Math.min(...a)-px,Math.min(...b)-py,Math.max(...a)+px,Math.max(...b)+py].map(n=>+n.toFixed(5))}
 const arc=(base,b,fields,extra={})=>base+'?'+new URLSearchParams({where:'1=1',geometry:b.join(','),geometryType:'esriGeometryEnvelope',inSR:4326,outSR:4326,outFields:fields,geometryPrecision:6,f:'geojson',...extra});
-async function loadRoads(){
- const jobs=[[2,box(0,LEN)],[6,box(0,LEN)]];for(let s=0;s<LEN;s+=3000)jobs.push([8,box(s,Math.min(LEN,s+3000))]);
- const seen=new Map();
- const run=async()=>{for(let j;j=jobs.shift();){
-  const g=await getJson(arc(TIGER+j[0]+'/query',j[1],'NAME,MTFCC,OID'));
-  if(g.exceededTransferLimit||g.properties?.exceededTransferLimit)throw Error('road service truncated a result');
-  for(const f of g.features)if(f.geometry)seen.set(f.properties.OID,{id:String(f.properties.OID),name:f.properties.NAME||'',cls:f.properties.MTFCC,
-   lines:f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates})}};
- await Promise.all([run(),run(),run(),run()]);
- /* keep only what can ever be shown, so a saved snapshot stays small */
- return [...seen.values()].filter(r=>/^S1(1|2|4|630|640)/.test(r.cls)&&span(r)<=MAXW);
+/* Releasable Basemap Tiles. Read only the z13 tiles the corridor touches, keep only the layers a convoy needs, then clip */
+const WANT=new Set(['road_line','rail_line','water_line','water_polygon','ocean_polygon','building_polygon','us_military_installations_polygon','poi_point']);
+const tileX=lon=>(lon+180)/360*2**Z,tileY=lat=>(1-Math.asinh(Math.tan(lat*K))/Math.PI)/2*2**Z;
+function tileList(){const set=new Set(),dx=MAXW/MX,dy=MAXW/MY;for(let s=0;s<=LEN+200;s+=200){const [a,b]=along(Math.min(s,LEN));
+ for(let x=Math.floor(tileX(a-dx));x<=Math.floor(tileX(a+dx));x++)for(let y=Math.floor(tileY(b+dy));y<=Math.floor(tileY(b-dy));y++)set.add(x+'/'+y)}return [...set].map(k=>k.split('/').map(Number))}
+/* Copy the wanted layers out of a raw tile, so the rest is never decoded */
+function slim(bytes){let p=0;const vi=()=>{let r=0,m=1,b;do{b=bytes[p++];r+=(b&127)*m;m*=128}while(b>127);return r},td=new TextDecoder(),keep=[];
+ while(p<bytes.length){const at=p,t=vi();if(t!==26)throw Error('unexpected tile format');const end=vi()+p;let name='',q=p;
+  while(p<end){const f=vi(),w=f&7;if(w===2){const n=vi();if(f===10){name=td.decode(bytes.subarray(p,p+n));break}p+=n}else if(w===0)vi();else p+=w===5?4:8}
+  p=end;if(WANT.has(name))keep.push(bytes.subarray(at,end))}
+ const out=new Uint8Array(keep.reduce((n,k)=>n+k.length,0));let o=0;for(const k of keep){out.set(k,o);o+=k.length}return out}
+async function loadTiles(){
+ const jobs=tileList(),out=[],total=jobs.length;
+ const run=async()=>{for(let j;j=jobs.shift();){const [x,y]=j,url=RBT.replace('{z}',Z).replace('{x}',x).replace('{y}',y);
+  for(let i=0;;i++)try{const q=await fetch(url,{signal:AbortSignal.timeout(30000)});if(q.status===204||q.status===404)break;if(!q.ok)throw Error('HTTP '+q.status);out.push({x,y,b:slim(new Uint8Array(await q.arrayBuffer()))});break}
+   catch(e){if(i>=2)throw Error('RBT tile server: '+e.message);await wait(800*2**i)}
+  $('msg').textContent=`Releasable Basemap Tiles: ${out.length} of ${total}`}};
+ await Promise.all([run(),run(),run(),run()]);if(!out.length)throw Error('RBT returned no tiles');return out.sort((a,b)=>a.x-b.x||a.y-b.y);
 }
+const SKIP=/^(foot|path|cycle|steps|pedestrian|bridle|corridor|platform|elevator|proposed|construction)/;
+/* Tile lines and rings run slightly past the tile edge; trim them so neighbours don't overlap */
+function boxLine(l,E){const parts=[];let cur=null;for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y;let t0=0,t1=1,ok=true;
+ for(const [p,q] of [[-dx,a.x],[dx,E-a.x],[-dy,a.y],[dy,E-a.y]]){if(!p){if(q<0)ok=false}else{const t=q/p;if(p<0)t0=Math.max(t0,t);else t1=Math.min(t1,t)}}
+ if(!ok||t0>=t1){cur=null;continue}const at=t=>({x:a.x+t*dx,y:a.y+t*dy});if(!cur||t0>0){cur=[at(t0)];parts.push(cur)}cur.push(at(t1));if(t1<1)cur=null}return parts}
+function boxRing(g,E){let o=g.slice(0,-1);for(const [k,v,sg] of [['x',0,1],['x',E,-1],['y',0,1],['y',E,-1]]){const inn=o;o=[];for(let i=0;i<inn.length;i++){const a=inn[(i+inn.length-1)%inn.length],b=inn[i],ia=(a[k]-v)*sg>=0,ib=(b[k]-v)*sg>=0;
+  if(ia!==ib){const t=(v-a[k])/(b[k]-a[k]);o.push({x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})}if(ib)o.push(b)}if(!o.length)return null}return o.length>2?[...o,o[0]]:null}
+const ringArea=g=>{let a=0;for(let i=1;i<g.length;i++)a+=g[i-1].x*g[i].y-g[i].x*g[i-1].y;return a/2};
+async function decode(tiles){
+ const o={roads:[],rail:[],streams:[],water:[],buildings:[],military:[],poi:[]};
+ for(const {x,y,b} of tiles){
+  for(const L of C.decodeMVT(b.buffer.byteLength===b.length?b.buffer:b.slice().buffer).layers){
+   const E=L.extent,ll=p=>[+((x+p.x/E)/2**Z*360-180).toFixed(6),+(Math.atan(Math.sinh(Math.PI*(1-2*(y+p.y/E)/2**Z)))/K).toFixed(6)];
+   L.features.forEach((f,i)=>{const q=f.properties,id=`${Z}/${x}/${y}/${L.name}/${i}`,sub=q.subclass||'';
+    if(f.type==='LineString'){
+     if(q.lifecycle_type&&q.lifecycle_type!=='intact')return;if(L.name==='road_line'&&SKIP.test(sub))return;
+     const lines=f.geometry.flatMap(l=>boxLine(l,E)).map(l=>clean(l.map(ll))).filter(l=>l.length>1);if(!lines.length)return;
+     const g={id,name:q.name||'',sub,ref:q.ref||'',surface:q.surface||'',brunnel:q.brunnel||'',bname:q.brunnel_name||'',lines};if(span(g)>MAXW)return;
+     o[L.name==='road_line'?'roads':L.name==='rail_line'?'rail':'streams'].push(g);
+    }else if(f.type==='Polygon'){
+     if(q.class==='building:part')return;const bld=L.name==='building_polygon',polys=[];
+     for(const g0 of f.geometry){if(g0.length<4)continue;const a=ringArea(g0),g=boxRing(g0,E);if(a>0)polys.push(g?[g.map(ll)]:null);else if(g&&polys.at(-1))polys.at(-1).push(g.map(ll))}
+     polys.forEach((rings,k)=>{if(!rings)return;const h={id:polys.length>1?id+'/'+k:id,rings};
+      if(bld){h.cls=q.class||q.subtype||'';h.h=q.height||0;const c=near(...rings[0][0]);h.s=c.s;h.d=c.d;if(c.d>MAXW+400)return;for(const p of rings[0]){const d=near(...p).d;if(d<h.d)h.d=d}if(h.d<=MAXW)o.buildings.push(h)}
+      else{h.sub=sub;o[L.name==='us_military_installations_polygon'?'military':'water'].push(h)}});
+    }else if(f.type==='Point'&&/fuel|gas_station/.test(sub+' '+(q.class||'')))for(const p of f.geometry){const [lon,lat]=ll(p);if(p.x>=0&&p.x<E&&p.y>=0&&p.y<E&&near(lon,lat).d<=MAXW)o.poi.push({id,name:q.name||'',lon,lat,diesel:'',hgv:'',hours:'',access:'',maxheight:''})}
+   })}
+  await wait(0)}
+ return o;
+}
+/* Large areas are cut to the corridor edge; buildings are kept whole if any corner falls inside */
+let areaCache={};
+function areas(){if(areaCache.w===width)return areaCache;const ring=corridor(width),cor=turf.polygon([ring]),bb=turf.bbox(cor),cutTo=a=>a.flatMap(p=>{
+  if(!p.bb)p.bb=turf.bbox(turf.polygon(p.rings));if(p.bb[0]>bb[2]||p.bb[2]<bb[0]||p.bb[1]>bb[3]||p.bb[3]<bb[1])return [];
+  let g=null;try{g=turf.intersect(turf.featureCollection([turf.polygon(p.rings),cor]))}catch{return []}if(!g)return [];
+  return (g.geometry.type==='Polygon'?[g.geometry.coordinates]:g.geometry.coordinates).map((rings,i)=>({...p,id:p.id+(i?'~'+i:''),rings:rings.map(q=>q.map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]))}))});
+ return areaCache={w:width,water:cutTo(D.water),military:cutTo(D.military)}}
+
 async function loadBridges(){
  const F='STATE_CODE_001,STRUCTURE_NUMBER_008,RECORD_TYPE_005A,FACILITY_CARRIED_007,FEATURES_DESC_006A,LOCATION_009,OPEN_CLOSED_POSTED_041,VERT_CLR_OVER_MT_053,VERT_CLR_UND_REF_054A,VERT_CLR_UND_054B,OPERATING_RATING_064,DATE_OF_INSPECT_090,YEAR_BUILT_027,LATDD,LONGDD';
  const all=[];
@@ -230,7 +277,7 @@ const insp=v=>{const s=String(v||'').padStart(4,'0'),m=+s.slice(0,2);return m>=1
 const flagged=b=>closed(b)||(low(b)!==null&&low(b)<veh);
 
 /* ---------- scene ---------- */
-const token=store.get('convoy.ion'),rbt=store.get('convoy.rbt');$('tok').value=token;$('rbt').value=rbt;
+const token=store.get('convoy.ion');$('tok').value=token;
 if(token)C.Ion.defaultAccessToken=token;
 const viewer=new C.Viewer('globe',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,creditContainer:$('credits'),msaaSamples:matchMedia('(pointer:coarse)').matches?1:4});
 const scene=viewer.scene;window.viewer=viewer;
@@ -240,17 +287,12 @@ const usgs=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvi
 usgs.saturation=.35;usgs.brightness=.72;
 let hasTerrain=false;
 async function dressScene(){
- if(rbt)try{
-  if(/\.(pbf|mvt)(\?|$)/.test(rbt)){
-   const p=await C.MVTDataProvider.fromUrl(rbt,{maxZoom:14,extent:C.Rectangle.fromDegrees(-77.35,38.6,-76.85,39),scene,heightReference:C.HeightReference.CLAMP_TO_TERRAIN});
-   p.tileset.style=new C.Cesium3DTileStyle({color:"color('#b9c4cc',0.55)"});scene.primitives.add(p.tileset);window.rbtTiles=p;
-  }else{viewer.imageryLayers.remove(usgs);const l=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:rbt,maximumLevel:16,credit:'Releasable Basemap Tiles, U.S. Army Geospatial Center'}));l.brightness=.85}
- }catch(e){$('setMsg').textContent='The RBT basemap did not load: '+e.message}
  if(token)try{
   viewer.terrainProvider=await C.createWorldTerrainAsync();hasTerrain=true;
   const b=await C.createOsmBuildingsAsync({style:new C.Cesium3DTileStyle({color:"color('#aab3ba')"})});scene.primitives.add(b);
  }catch(e){$('setMsg').textContent='Cesium ion did not accept the token, so terrain and buildings are off.'}
 }
+viewer.creditDisplay.addStaticCredit(new C.Credit('<a href="https://www.agc.army.mil/">RBT: Army Geospatial Center</a>, <a href="https://www.openstreetmap.org/copyright">\u00a9 OpenStreetMap</a>, <a href="https://overturemaps.org">Overture Maps</a>',true));
 const dressed=dressScene();
 /* Aim so the subject sits in the part of the screen the panel leaves free */
 const wide=()=>innerWidth>700;
@@ -260,35 +302,52 @@ const over=(dur=0)=>new Promise(r=>{const o=view(18,-50,wide()?36000:52000);view
 over();
 
 /* ---------- drawing ---------- */
-let D=null,width=500,veh=4.1,wave=0,chunks=[],pins=[],busy=false,on={roads:true,bridges:true,fuel:true};
+let D=null,width=500,veh=4.1,wave=0,chunks=[],pins=[],busy=false,on={roads:true,rail:true,water:true,buildings:true,military:true,bridges:true,fuel:true};
 const lineSets=[],stems=scene.primitives.add(new C.PolylineCollection()),dots=scene.primitives.add(new C.PointPrimitiveCollection()),labels=scene.primitives.add(new C.LabelCollection());
 const col=(h,a=1)=>C.Color.fromCssColorString(h).withAlpha(a);
-const STYLE={S1100:[4,col('#ffffff',.95)],S1200:[3,col('#ffffff',.85)],other:[1.6,col('#d5dde2',.6)],route:[8,col('#ff6a13')]};
+/* Flat layers stack by a metre so they never fight; with ion terrain they drape instead */
+const LIFT={land:0,military:1,water:2,streams:3,buildings:4,rail:5,service:6,local:7,minor:8,major:9,edge:10,route:11};
+const STYLE={service:[1,col('#5d676f')],local:[1.6,col('#8f9aa3')],minor:[2.6,col('#d9dfe3')],major:[4,col('#ffffff')],rail:[1.6,col('#b98be0')],streams:[1.4,col('#3f86ab')],route:[7,col('#ff6a13')]};
+const FILL={land:col('#2a3036'),military:col('#4a4a33'),water:col('#1d4e6b'),buildings:col('#59626a')};
+const roadStyle=u=>/^(motorway|trunk)/.test(u)?'major':/^(primary|secondary|tertiary)/.test(u)?'minor':/^(service|track)/.test(u)?'service':'local';
 /* Lines use BufferPolylineCollection: flat arrays draped on terrain. Ground geometry for ~5,500 streets runs phones out of memory */
 function clean(pts){const out=[];for(const p of pts){const q=out.at(-1);if(!q||Math.hypot((p[0]-q[0])*MX,(p[1]-q[1])*MY)>.7)out.push(p)}return out}
-const flat=pts=>{const a=new Float64Array(pts.length*3),c=new C.Cartesian3();pts.forEach((p,i)=>{C.Cartesian3.fromDegrees(p[0],p[1],0,undefined,c);a[i*3]=c.x;a[i*3+1]=c.y;a[i*3+2]=c.z});return a};
-function lines(set,width,color,show){const col=scene.primitives.add(new C.BufferPolylineCollection({primitiveCountMax:set.length,vertexCountMax:set.reduce((n,p)=>n+p.length/3,0),heightReference:C.HeightReference.CLAMP_TO_TERRAIN,blendOption:C.BlendOption.TRANSLUCENT})),
+const flat=(pts,h=0)=>{const a=new Float64Array(pts.length*3),c=new C.Cartesian3();pts.forEach((p,i)=>{C.Cartesian3.fromDegrees(p[0],p[1],hasTerrain?0:h,undefined,c);a[i*3]=c.x;a[i*3+1]=c.y;a[i*3+2]=c.z});return a};
+const drape=()=>hasTerrain?{heightReference:C.HeightReference.CLAMP_TO_TERRAIN,blendOption:C.BlendOption.TRANSLUCENT}:{blendOption:C.BlendOption.OPAQUE};
+function fills(set,color,lift,show){const geo=[];let V=0,T=0,H=0;
+ for(const p of set){const pts=[],holes=[];p.rings.forEach((g,i)=>{const c=g.slice(0,-1);if(c.length<3)return;if(i)holes.push(pts.length);pts.push(...c)});if(pts.length<3)continue;
+  const tri=C.PolygonPipeline.triangulate(pts.map(q=>new C.Cartesian2((q[0]-R[0][0])*MX,(q[1]-R[0][1])*MY)),holes);if(!tri.length)continue;
+  geo.push({p,positions:flat(pts,lift),holes:new Uint32Array(holes),triangles:new Uint32Array(tri)});V+=pts.length;T+=tri.length/3;H+=holes.length}
+ if(!geo.length)return null;
+ const c=scene.primitives.add(new C.BufferPolygonCollection({primitiveCountMax:geo.length,vertexCountMax:V,triangleCountMax:T,holeCountMax:Math.max(1,H),allowPicking:false,...drape()})),material=new C.BufferPolygonMaterial({color}),one=new C.BufferPolygon();
+ for(const g of geo){const o={positions:g.positions,triangles:g.triangles,material,show};if(g.holes.length)o.holes=g.holes;c.add(o,one)}
+ return {c,items:geo.map(g=>g.p)}}
+function lines(set,width,color,show){const col=scene.primitives.add(new C.BufferPolylineCollection({primitiveCountMax:set.length,vertexCountMax:set.reduce((n,p)=>n+p.length/3,0),allowPicking:false,...drape()})),
  material=new C.BufferPolylineMaterial({color,width}),one=new C.BufferPolyline();for(const positions of set)col.add({positions,material,show},one);return col}
 function chunk(v,style,kind,size){
- let cur=[v[0]],len=0;const flush=()=>{const pts=clean(cur.map(p=>p.c));if(pts.length<2)return;let d=0,s=Infinity;for(const p of cur){if(p.d>d)d=p.d;if(p.s<s)s=p.s}if(d<=MAXW)chunks.push({pts:kind==='route'?pts:null,pos:flat(pts),d,s,style,kind,shown:false})};
+ let cur=[v[0]],len=0;const flush=()=>{const pts=clean(cur.map(p=>p.c));if(pts.length<2)return;let d=0,s=Infinity;for(const p of cur){if(p.d>d)d=p.d;if(p.s<s)s=p.s}if(d<=MAXW)chunks.push({pts:kind==='route'?pts:null,pos:flat(pts,LIFT[style]),d,s,style,kind,shown:false})};
  for(let i=1;i<v.length;i++){len+=Math.hypot((v[i].c[0]-v[i-1].c[0])*MX,(v[i].c[1]-v[i-1].c[1])*MY);cur.push(v[i]);if(len>=size){flush();cur=[v[i]];len=0}}flush();
 }
 async function buildLines(){
- let n=0;for(const r of D.roads){for(const l of r.lines)chunk(thin(measure(l)),r.cls==='S1100'||r.cls==='S1200'?r.cls:'other','roads',200);if(++n%400===0)await wait(0)}
+ let n=0;for(const k of ['streams','rail','roads'])for(const r of D[k]){for(const l of r.lines)chunk(thin(measure(l)),k==='roads'?roadStyle(r.sub):k,k==='streams'?'water':k,200);if(++n%400===0)await wait(0)}
  chunk(R.map((c,i)=>({c,d:0,s:S[i]})),'route','route',60);
- for(const style of ['other','S1200','S1100']){
+ houses=fills(D.buildings,FILL.buildings,LIFT.buildings,false);for(const b of D.buildings)b.shown=false;await wait(0);
+ for(const style of ['streams','rail','service','local','minor','major',...(hasTerrain?[]:['route'])]){
   const set=chunks.filter(c=>c.style===style);if(!set.length)continue;
   lineSets.push({col:lines(set.map(c=>c.pos),...STYLE[style],false),set});for(const c of set)c.pos=null;
  }
+ if(!hasTerrain)return;
  /* Draped lines are painted with the terrain, so the single route line goes above them as ground geometry */
  const set=chunks.filter(c=>c.kind==='route');
  route={set,prim:scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:set.map((c,i)=>new C.GeometryInstance({id:i,geometry:new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(c.pts.flat()),width:STYLE.route[0],granularity:0}),
   attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(STYLE.route[1]),show:new C.ShowGeometryInstanceAttribute(false)}})),appearance:new C.PolylineColorAppearance(),classificationType:C.ClassificationType.TERRAIN,allowPicking:false}))};
  for(let i=0;i<100&&!route.prim.ready;i++)await wait(100);
 }
-let route=null;const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
-const one=new C.BufferPolyline();
-function syncLines(){for(const L of lineSets)for(let i=0;i<L.set.length;i++){const c=L.set[i],s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on.roads);if(s!==c.shown){L.col.get(i,one);one.show=s;c.shown=s}}
+let route=null,houses=null;const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
+const one=new C.BufferPolyline(),onePoly=new C.BufferPolygon();
+function syncLines(){for(const L of lineSets)for(let i=0;i<L.set.length;i++){const c=L.set[i],s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on[c.kind]);if(s!==c.shown){L.col.get(i,one);one.show=s;c.shown=s}}
+ if(houses)for(let i=0;i<houses.items.length;i++){const b=houses.items[i],s=on.buildings&&b.s<=wave&&b.d<=width;if(s!==b.shown){houses.c.get(i,onePoly);onePoly.show=s;b.shown=s}}
+ if(ground){if(ground.water)ground.water.c.show=on.water;if(ground.military)ground.military.c.show=on.military}
  if(route?.prim.ready)route.set.forEach((c,i)=>{const s=c.s<=wave;if(s!==c.shown){c.attr??=route.prim.getGeometryInstanceAttributes(i);c.attr.show=s?SHOW:HIDE;c.shown=s}})}
 async function buildPins(){
  pins=[...D.bridges.map(o=>({o,kind:'bridges',h:260})),...(D.fuel||[]).map(o=>({o,kind:'fuel',h:420}))];
@@ -309,13 +368,16 @@ function syncPins(dt){for(const p of pins){const s=p.o.s<=wave&&p.o.d<=width&&on
 let last=performance.now();
 scene.preRender.addEventListener(()=>{const n=performance.now(),dt=Math.min(.1,(n-last)/1000);last=n;if(D){syncLines();syncPins(dt)}});
 
-let scrim=null,scrimJob=0;
+let scrim=null,scrimJob=0,ground=null;
 function corridor(w){const g=turf.buffer(turf.simplify(turf.lineString(R),{tolerance:.00003}),w,{units:'meters',steps:12}).geometry;
  const ring=(g.type==='Polygon'?g.coordinates:g.coordinates.sort((a,b)=>b[0].length-a[0].length)[0])[0];return ring.map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)])}
 function drawCorridor(){
  const job=++scrimJob,ring=corridor(width),pos=C.Cartesian3.fromDegreesArray(ring.flat());
  const shade=new C.GroundPrimitive({geometryInstances:new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([-77.9,38.3,-76.3,38.3,-76.3,39.3,-77.9,39.3]),[new C.PolygonHierarchy(pos)])}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#05080a',.66))}}),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true}),classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
- const edge=lines([flat(clean(ring))],2,col('#ff6a13',.7),true);
+ const edge=lines([flat(clean(ring),LIFT.edge)],2,col('#ff6a13'),true);
+ const A=areas(),next={land:fills([{rings:[ring]}],FILL.land,LIFT.land,true),military:fills(A.military,FILL.military,LIFT.military,true),water:fills(A.water,FILL.water,LIFT.water,true)};
+ for(const f of Object.values(next))if(f){scene.primitives.lowerToBottom(f.c)}if(next.land)scene.primitives.lowerToBottom(next.land.c);
+ if(ground)for(const f of Object.values(ground))if(f)scene.primitives.remove(f.c);ground=next;
  edge.show=false;scene.groundPrimitives.add(shade);if(route)scene.groundPrimitives.raiseToTop(route.prim);
  const mine={shade,edge},drop=m=>{scene.groundPrimitives.remove(m.shade);scene.primitives.remove(m.edge)};
  const off=scene.postRender.addEventListener(()=>{if(job!==scrimJob&&scrim!==mine){off();drop(mine);return}if(shade.ready){off();edge.show=true;const old=scrim;scrim=mine;if(old)drop(old)}});
@@ -340,31 +402,44 @@ async function play(){
 
 /* ---------- package ---------- */
 let retrieved='';
-const SRC={route:'OSRM demo server on OpenStreetMap data, retrieved 2026-12-23. (c) OpenStreetMap contributors, ODbL 1.0',roads:'U.S. Census Bureau TIGERweb. Public domain',bridges:'USDOT BTS / FHWA National Bridge Inventory (NTAD). Public domain',fuel:'(c) OpenStreetMap contributors, ODbL 1.0'};
-function cut(){
- const roads=[];if(on.roads)for(const r of D.roads){if(r.min>width)continue;const p=r.max<=width?r.lines:r.lines.flatMap(l=>clip(measure(l),width));if(p.length)roads.push({type:'Feature',properties:{id:r.id,name:r.name,class:{S1100:'primary',S1200:'secondary'}[r.cls]||'local or ramp',mtfcc:r.cls},geometry:p.length>1?{type:'MultiLineString',coordinates:p}:{type:'LineString',coordinates:p[0]}})}
+const RBTS='Releasable Basemap Tiles (RBT), U.S. Army Geospatial Center, vector tiles zoom 13. Includes (c) OpenStreetMap contributors and Overture Maps Foundation data, ODbL 1.0';
+const SRC={roads:RBTS,rail:RBTS,water:RBTS,streams:RBTS,buildings:RBTS,military:RBTS,route:'OSRM demo server on OpenStreetMap data, retrieved 2026-12-23. (c) OpenStreetMap contributors, ODbL 1.0',bridges:'USDOT BTS / FHWA National Bridge Inventory (NTAD). Public domain',fuel:'(c) OpenStreetMap contributors, ODbL 1.0'};
+function cut(kind='zip'){
+ const linear=(list,props)=>{const out=[];for(const r of list){if(r.min>width)continue;const p=r.max<=width?r.lines:r.lines.flatMap(l=>clip(measure(l),width));if(p.length)out.push({type:'Feature',properties:props(r),geometry:p.length>1?{type:'MultiLineString',coordinates:p}:{type:'LineString',coordinates:p[0]}})}return out};
+ const poly=(p,properties)=>({type:'Feature',properties,geometry:{type:'Polygon',coordinates:p.rings}}),A=areas();
  const inside=a=>a.filter(o=>o.d<=width).sort((a,b)=>a.s-b.s),pt=(o,properties)=>({type:'Feature',properties,geometry:{type:'Point',coordinates:[o.lon,o.lat]}});
- const out={route:[{type:'Feature',properties:{name:'Fort Belvoir to Fort McNair',sample:true},geometry:ROUTE}],corridor:[{type:'Feature',properties:{metres_each_side:width},geometry:{type:'Polygon',coordinates:[corridor(width)]}}],roads};
+ const out={route:[{type:'Feature',properties:{name:'Fort Belvoir to Fort McNair',sample:true},geometry:ROUTE}],corridor:[{type:'Feature',properties:{metres_each_side:width},geometry:{type:'Polygon',coordinates:[corridor(width)]}}]};
+ if(on.roads)out.roads=linear(D.roads,r=>({id:r.id,name:r.name,ref:r.ref,class:r.sub,surface:r.surface,bridge_or_tunnel:r.brunnel,structure_name:r.bname}));
+ if(on.rail)out.rail=linear(D.rail,r=>({id:r.id,name:r.name,class:r.sub,bridge_or_tunnel:r.brunnel}));
+ if(on.water){out.water=A.water.map(p=>poly(p,{id:p.id,class:p.sub}));out.streams=linear(D.streams,r=>({id:r.id,name:r.name,class:r.sub}))}
+ if(on.military)out.military=A.military.map(p=>poly(p,{id:p.id,name:'Military installation'}));
+ if(on.buildings&&kind!=='kmz')out.buildings=D.buildings.filter(b=>b.d<=width).map(b=>poly(b,{id:b.id,class:b.cls,height_m:b.h?+b.h.toFixed(1):null}));
  if(on.bridges)out.bridges=inside(D.bridges).map(b=>pt(b,{id:b.id,carries:b.on,crosses:b.over,location:b.where,clearance_beneath_m:under(b),clearance_on_deck_m:above(b),clearance_missing:missing(b),convoy_likely:onRoute(b)?side(b)||'unclear':'not on route',lowest_relevant_clearance_m:low(b),operating_rating_tonnes:b.load||null,status_code:b.status,listed_closed:closed(b),inspected:insp(b.insp),year_built:b.built,metres_from_route:Math.round(b.d),km_along_route:+(b.s/1000).toFixed(1)}));
  if(on.fuel&&D.fuel)out.fuel=inside(D.fuel).map(f=>pt(f,{id:f.id,name:f.name,diesel:f.diesel||'not recorded',heavy_vehicles:f.hgv||'not recorded',max_height:f.maxheight,hours:f.hours,access:f.access,metres_from_route:Math.round(f.d),km_along_route:+(f.s/1000).toFixed(1)}));
- if(!on.roads)delete out.roads;
  return out;
 }
 function manifest(p){return JSON.stringify({title:'Convoy data package, Fort Belvoir to Fort McNair',warning:'Demo built from public data. Not for navigation. Verify clearances and loads before use.',created:new Date().toISOString(),data_retrieved:retrieved,metres_each_side:width,tallest_vehicle_m:veh,
- layers:Object.fromEntries(Object.entries(p).map(([k,v])=>[k,{features:v.length,source:SRC[k]||'Derived from the route'}])),
- known_gaps:[...(p.bridges?[`${p.bridges.filter(f=>f.properties.clearance_missing).length} bridges over roads have no clearance on record`,'Bridge records are points. Whether the convoy passes over or under is inferred from road names']:['Bridges left out']),...(p.fuel?[`${p.fuel.filter(f=>f.properties.diesel==='not recorded').length} fuel stations do not say whether they sell diesel`]:[D.fuel?'Fuel left out':'Fuel source did not respond']),...(p.roads?[]:['Roads left out'])]},null,2)}
+ layers:Object.fromEntries(Object.entries(p).map(([k,v])=>[k,{features:v.length,source:k==='fuel'&&D.fuelFrom!=='OpenStreetMap'?RBTS:SRC[k]||'Derived from the route'}])),
+ known_gaps:[...(p.bridges?[`${p.bridges.filter(f=>f.properties.clearance_missing).length} bridges over roads have no clearance on record`,'Bridge records are points. Whether the convoy passes over or under is inferred from road names']:['Bridges left out']),...(p.fuel?[`${p.fuel.filter(f=>f.properties.diesel==='not recorded').length} fuel stations do not say whether they sell diesel`]:[D.fuel?'Fuel left out':'Fuel source did not respond']),...['roads','rail','water','buildings','military'].filter(k=>!p[k]).map(k=>k==='buildings'&&on.buildings?'Buildings are only in the GeoJSON download':k+' left out'),'RBT features are split at tile edges, so one road or lake can appear as several features','Water and military areas are cut at the corridor edge. Buildings touching the corridor are kept whole','Footpaths, cycleways, and roads marked proposed or under construction are left out']},null,2)}
 const xml=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
-function kml(p){
- const geo=g=>g.type==='Point'?`<Point><coordinates>${g.coordinates}</coordinates></Point>`:g.type==='LineString'?`<LineString><tessellate>1</tessellate><coordinates>${g.coordinates.join(' ')}</coordinates></LineString>`:g.type==='MultiLineString'?`<MultiGeometry>${g.coordinates.map(c=>geo({type:'LineString',coordinates:c})).join('')}</MultiGeometry>`:`<Polygon><outerBoundaryIs><LinearRing><coordinates>${g.coordinates[0].join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+function* kml(p){
+ const geo=g=>g.type==='Point'?`<Point><coordinates>${g.coordinates}</coordinates></Point>`:g.type==='LineString'?`<LineString><tessellate>1</tessellate><coordinates>${g.coordinates.join(' ')}</coordinates></LineString>`:g.type==='MultiLineString'?`<MultiGeometry>${g.coordinates.map(c=>geo({type:'LineString',coordinates:c})).join('')}</MultiGeometry>`:`<Polygon><outerBoundaryIs><LinearRing><coordinates>${g.coordinates[0].join(' ')}</coordinates></LinearRing></outerBoundaryIs>${g.coordinates.slice(1).map(h=>`<innerBoundaryIs><LinearRing><coordinates>${h.join(' ')}</coordinates></LinearRing></innerBoundaryIs>`).join('')}</Polygon>`;
  const bad=f=>{const q=f.properties;return q.listed_closed||(q.lowest_relevant_clearance_m!==null&&q.lowest_relevant_clearance_m<veh)};
  const pm=(k,f)=>{const q=f.properties,n=k==='bridges'?q.carries+(q.clearance_beneath_m?` (${q.clearance_beneath_m} m beneath)`:''):k==='fuel'?q.name||'Fuel':q.name||'';
   return `<Placemark><name>${xml(n)}</name><styleUrl>#${k==='bridges'&&bad(f)?'flag':k}</styleUrl><description>${xml(Object.entries(q).filter(([,v])=>v!==null&&v!=='').map(([a,b])=>a.replace(/_/g,' ')+': '+b).join('\n'))}</description>${geo(f.geometry)}</Placemark>`};
- const st=`<Style id="route"><LineStyle><color>ff136aff</color><width>6</width></LineStyle></Style><Style id="corridor"><LineStyle><color>ff136aff</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style><Style id="roads"><LineStyle><color>c8ffffff</color><width>2</width></LineStyle></Style><Style id="bridges"><IconStyle><color>ffffffff</color></IconStyle></Style><Style id="flag"><IconStyle><color>ff1f1fd2</color></IconStyle></Style><Style id="fuel"><IconStyle><color>fff0cd37</color></IconStyle></Style>`;
- return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Fort Belvoir to Fort McNair</name><description>${xml(manifest(p))}</description>${st}${Object.entries(p).map(([k,v])=>`<Folder><name>${k[0].toUpperCase()+k.slice(1)}</name>${v.map(f=>pm(k,f)).join('')}</Folder>`).join('')}</Document></kml>`}
-function pack(kind){const p=cut(),e=fflate.strToU8,files=kind==='kmz'?{'doc.kml':e(kml(p))}:{'manifest.json':e(manifest(p)),...Object.fromEntries(Object.entries(p).map(([k,v])=>[k+'.geojson',e(JSON.stringify({type:'FeatureCollection',features:v}))]))};return fflate.zipSync(files,{level:6})}
+ const st=`<Style id="route"><LineStyle><color>ff136aff</color><width>6</width></LineStyle></Style><Style id="corridor"><LineStyle><color>ff136aff</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style><Style id="rail"><LineStyle><color>ffe08bb9</color><width>1.5</width></LineStyle></Style><Style id="streams"><LineStyle><color>ffab863f</color><width>1.5</width></LineStyle></Style><Style id="water"><LineStyle><color>ffab863f</color></LineStyle><PolyStyle><color>806b4e1d</color></PolyStyle></Style><Style id="military"><LineStyle><color>ff58b4c9</color></LineStyle><PolyStyle><color>4058b4c9</color></PolyStyle></Style><Style id="roads"><LineStyle><color>c8ffffff</color><width>2</width></LineStyle></Style><Style id="bridges"><IconStyle><color>ffffffff</color></IconStyle></Style><Style id="flag"><IconStyle><color>ff1f1fd2</color></IconStyle></Style><Style id="fuel"><IconStyle><color>fff0cd37</color></IconStyle></Style>`;
+ yield `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Fort Belvoir to Fort McNair</name><description>${xml(manifest(p))}</description>${st}`;
+ for(const [k,v] of Object.entries(p)){yield `<Folder><name>${k[0].toUpperCase()+k.slice(1)}</name>`;for(const f of v)yield pm(k,f);yield '</Folder>'}
+ yield '</Document></kml>'}
+function* geojson(v){yield '{"type":"FeatureCollection","features":[';let c='';for(const f of v){yield c+JSON.stringify(f);c=','}yield ']}'}
+/* Stream each file into the zip a piece at a time, so a phone never holds the whole text in memory */
+function pack(kind){const p=cut(kind),parts=[],zip=new fflate.Zip((e,d)=>{if(e)throw e;parts.push(d)}),files=kind==='kmz'?{'doc.kml':kml(p)}:{'manifest.json':[manifest(p)],...Object.fromEntries(Object.entries(p).map(([k,v])=>[k+'.geojson',geojson(v)]))};
+ for(const [name,src] of Object.entries(files)){const f=new fflate.ZipDeflate(name,{level:6});zip.add(f);let buf=[],n=0;for(const t of src){buf.push(t);if((n+=t.length)>65536){f.push(fflate.strToU8(buf.join('')));buf=[];n=0}}f.push(fflate.strToU8(buf.join('')),true)}
+ zip.end();return new Blob(parts)}
 function save(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 const kb=n=>n<1e6?Math.round(n/1e3)+' KB':(n/1e6).toFixed(1)+' MB';
-let sizeT;function size(){clearTimeout(sizeT);sizeT=setTimeout(()=>{$('kmzS').textContent='KMZ, '+kb(pack('kmz').length);$('zipS').textContent='GeoJSON, '+kb(pack('zip').length)},250)}
+/* Working out sizes means building both files, so phones show the size after a download instead */
+const small=matchMedia('(pointer:coarse)').matches;let sizeT;function size(){clearTimeout(sizeT);for(const [k,n] of [['kmzS','KMZ'],['zipS','GeoJSON']])$(k).textContent=n;if(small)return;sizeT=setTimeout(()=>{$('kmzS').textContent='KMZ, '+kb(pack('kmz').size);$('zipS').textContent='GeoJSON, '+kb(pack('zip').size)},400)}
 
 /* ---------- panel ---------- */
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -375,10 +450,12 @@ function panel(){
  $('checkT').textContent=close.length?`Check ${plural(close.length,'bridge')} on the route`:'No bridge flagged on the route';
  $('checks').replaceChildren(...close.map(b=>{const li=el('li'),bt=el('button');bt.append(el('span',({under:'Under ',over:'Over '}[side(b)]||'')+`${b.on} at ${b.over}`),el('span',closed(b)?'Listed closed':low(b).toFixed(2)+' m'));bt.onclick=()=>{const near1=view(25,-38,1800),p=pins.find(p=>p.o===b);stopFly=true;info(p);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(b.lon,b.lat,near1,p.g),1),{duration:calm?0:1.4,offset:near1})};li.append(bt);return li}));
  $('checkN').textContent='Lower than the vehicle, or listed closed. Over or under is judged from road names and approximate bridge points, so confirm each one.';
- const rows=[['roads','Roads',D.roads.filter(r=>r.min<=width).length,`Census TIGERweb. Read ${retrieved.slice(0,10)}`],
-  ['bridges','Bridges and clearances',B.length,`National Bridge Inventory. Read ${retrieved.slice(0,10)}`,miss?`${plural(miss,'bridge')} over a road with no clearance on record`:''],
-  ['fuel','Fuel',F?F.length:'None',F?`OpenStreetMap. Read ${retrieved.slice(0,10)}`:'',F?(F.length?`${F.filter(f=>!f.diesel).length} of ${F.length} don't say if they sell diesel`:'No stations in this corridor'):'The OpenStreetMap server did not respond, so fuel is not in this package.']];
- $('layers').replaceChildren(...rows.map(([k,name,n,src,gap])=>{const r=el('div',null,'layer'),c=el('input'),l=el('label',name);c.type='checkbox';c.id='on-'+k;c.checked=on[k]&&!(k==='fuel'&&!F);c.disabled=k==='fuel'&&!F;l.htmlFor=c.id;
+ const day=retrieved.slice(0,10),count=a=>a.reduce((n,r)=>n+(r.min<=width),0),A=areaCache.water?areaCache:{water:[],military:[]},H=D.buildings.filter(b=>b.d<=width),tall=H.reduce((n,b)=>n+(b.h>0),0);
+ const rows=[['bridges','Bridges and clearances',B.length,`National Bridge Inventory. Read ${day}`,miss?`${plural(miss,'bridge')} over a road with no clearance on record`:''],
+  ['fuel','Fuel',F?F.length:'None',F?`${D.fuelFrom}. Read ${day}`:'',F?(F.length?`${F.filter(f=>!f.diesel).length} of ${F.length} don't say if they sell diesel`:'No stations in this corridor'):'The OpenStreetMap server did not respond, so fuel is not in this package.'],
+  ['roads','Roads',count(D.roads),`Releasable Basemap Tiles. Read ${day}`],['rail','Rail',count(D.rail),'Releasable Basemap Tiles'],['water','Water',A.water.length+count(D.streams),'Releasable Basemap Tiles'],
+  ['military','Military installations',A.military.length,'Releasable Basemap Tiles'],['buildings','Buildings',H.length,'Releasable Basemap Tiles. GeoJSON download only',H.length?`${Math.round(100*(1-tall/H.length))}% have no height on record`:'']];
+ $('layers').replaceChildren(...rows.map(([k,name,n,src,gap])=>{const r=el('div',null,'layer'),c=el('input'),l=el('label',name);c.type='checkbox';c.id='on-'+k;c.checked=on[k]&&!(k==='fuel'&&!F);c.disabled=k==='fuel'&&!F;l.htmlFor=c.id;const w=el('i',null,'sw');w.style.background={bridges:'#f2f4f5',fuel:'#37cdf0',roads:'#8f9aa3',rail:'#b98be0',water:'#1d4e6b',military:'#4a4a33',buildings:'#59626a'}[k];if(k==='bridges'||k==='fuel')w.className='sw dot';l.prepend(w);
   c.onchange=()=>{on[k]=c.checked;size()};r.append(c,l,el('span',typeof n==='number'?n.toLocaleString('en-US'):n,'n'));if(src)r.append(el('p',src,'mute'));if(gap)r.append(el('p',gap,'gap'));
   if(k==='fuel'&&!F){const b=el('button','Try fuel again','link');b.style.gridColumn='2/4';b.onclick=async()=>{b.disabled=true;b.textContent='Trying…';try{D.fuel=await loadFuel();prep(D.fuel);pins=[];stems.removeAll();dots.removeAll();labels.removeAll();await buildPins();panel();size()}catch{b.disabled=false;b.textContent='Still no answer. Try again'}};r.append(b)}
   return r}));
@@ -390,33 +467,34 @@ function info(p){const o=p.o,rows=p.kind==='bridges'?[['Carries',o.on],['Crosses
 $('x').onclick=()=>$('card').hidden=true;
 new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(e=>{const h=scene.pick(e.position,14,14);const p=h&&(h.id?.o?h.id:h.primitive?.id?.o?h.primitive.id:null);p?info(p):$('card').hidden=true},C.ScreenSpaceEventType.LEFT_CLICK);
 
-let wT;$('width').oninput=()=>{width=+$('width').value;panel();clearTimeout(wT);wT=setTimeout(()=>{drawCorridor();size()},140)};
+let wT;$('width').oninput=()=>{width=+$('width').value;panel();clearTimeout(wT);wT=setTimeout(()=>{drawCorridor();panel();size()},140)};
 $('veh').oninput=()=>{veh=+$('veh').value;paintPins();panel()};$('veh').onchange=size;
-$('kmz').onclick=()=>save(pack('kmz'),'belvoir-mcnair-convoy.kmz','application/vnd.google-earth.kmz');
-$('zip').onclick=()=>save(pack('zip'),'belvoir-mcnair-convoy-geojson.zip','application/zip');
+const get=(id,name,type,label)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;$(id+'S').textContent='Preparing';await wait(40);try{const f=pack(id);save(f,name,type);$(id+'S').textContent=label+', '+kb(f.size)}catch(e){console.error(e);$(id+'S').textContent='Failed, try again'}b.disabled=false};
+get('kmz','belvoir-mcnair-convoy.kmz','application/vnd.google-earth.kmz','KMZ');
+get('zip','belvoir-mcnair-convoy-geojson.zip','application/zip','GeoJSON');
 $('replay').onclick=play;
-$('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());store.set('convoy.rbt',$('rbt').value.trim());location.reload()};
-$('snap').onclick=()=>{const strip=a=>a?.map(({d,s,min,max,...o})=>o)??null;save('window.CONVOY_DATA='+JSON.stringify({retrieved,roads:strip(D.roads),bridges:strip(D.bridges),fuel:strip(D.fuel)})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
+$('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());location.reload()};
+$('snap').onclick=()=>{const strip=a=>a?.map(({d,s,...o})=>o)??null,b64=b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t)};save('window.CONVOY_DATA='+JSON.stringify({retrieved,tiles:tiles.map(t=>({x:t.x,y:t.y,b:b64(t.b)})),bridges:strip(D.bridges),fuel:D.fuelFrom==='OpenStreetMap'?strip(D.fuel):null})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
 const prep=a=>a?.forEach(o=>Object.assign(o,near(o.lon,o.lat)));
 
 $('go').onclick=async()=>{
  $('go').disabled=true;$('loading').hidden=false;const bar=$('work').firstChild;let done=0;
  const step=(p,label)=>p.then(v=>{bar.style.width=(++done*22)+'%';$('msg').textContent=label+' ready';return v});
  try{
-  $('msg').textContent='Reading Census roads, federal bridge records and fuel stops';
-  if(window.CONVOY_DATA){const c=structuredClone(CONVOY_DATA);D0=c;retrieved=c.retrieved}
+  $('msg').textContent='Reading Releasable Basemap Tiles, bridge records and fuel stops';
+  if(window.CONVOY_DATA){const c=CONVOY_DATA;D0={bridges:structuredClone(c.bridges),fuel:structuredClone(c.fuel)};retrieved=c.retrieved;tiles=c.tiles.map(t=>({x:t.x,y:t.y,b:Uint8Array.from(atob(t.b),q=>q.charCodeAt(0))}))}
   else{retrieved=new Date().toISOString();
-   const [roads,bridges,fuel]=await Promise.all([step(loadRoads(),'Roads'),step(loadBridges(),'Bridges'),step(loadFuel().catch(()=>null),'Fuel check')]);D0={roads,bridges,fuel}}
+   const [t,bridges,fuel]=await Promise.all([step(loadTiles(),'Basemap'),step(loadBridges(),'Bridges'),step(loadFuel().catch(()=>null),'Fuel check')]);tiles=t;D0={bridges,fuel}}
   $('msg').textContent='Cutting data to the corridor';await wait(30);
-  for(const [i,r] of D0.roads.entries()){if(r.max===undefined)span(r);if(i%400===399)await wait(0)}prep(D0.bridges);prep(D0.fuel);
-  await dressed;D=D0;await buildLines();await buildPins();drawCorridor();
+  Object.assign(D0,await decode(tiles));D0.fuelFrom='OpenStreetMap';if(!D0.fuel&&D0.poi.length){D0.fuel=D0.poi;D0.fuelFrom='Releasable Basemap Tiles'}prep(D0.bridges);prep(D0.fuel);
+  await dressed;D=D0;if(window.FORCE_DRAPE)hasTerrain=true;await buildLines();await buildPins();drawCorridor();
   
-  bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
+  bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('key').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
   window.convoy={D,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
   play().then(size);
  }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}
 };
-let D0;
+let D0,tiles;
 }
 </script>
 </body>

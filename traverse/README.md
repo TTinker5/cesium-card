@@ -43,7 +43,9 @@ Third-party data keeps its own license; the app shows it with each layer. Street
 ## The opening globe
 Day and night are drawn from real sun positions (NASA Blue Marble and Black Marble 2016, no clouds).
 
-It opens on a short film of the last shuttle launch, STS-135, July 8 to 10, 2011, with the sun where it was at each moment. Event times and orbits come from NASA's mission report; the climb between them uses a typical shuttle ascent. Two days are squeezed into under a minute. The craft are real size close up and enlarged from far out. Models: NASA 3D Resources, assembled by `tools/launchmodels.mjs`. The path is in `src/flight.js`.
+The GPS satellites start at their real positions, then time runs 600 times real speed and the sunlight keeps pace. Their orbits are saved in `data/gps.csv` (CelesTrak, December 23, 2026; refresh with `tools/gps.mjs`) and they are drawn far larger than life. The speed is `RATE` in `src/gps.js`.
+
+Set aside, not loaded by the page: a replay of the last shuttle launch and docking, STS-135 (`src/launch.js`, `src/flight.js`, `models/atlantis.glb`, `models/station.glb`, `tools/launchmodels.mjs`). It last ran in the build before this one.
 
 ## Browser tests
 See `tests/browser/README.md`. They open the app at desktop and phone sizes with every web service faked.

@@ -8,8 +8,7 @@ Needs Node 22 and Google Chrome. If Chrome isn't at `/usr/bin/google-chrome`, se
 cd tests/browser
 npm install
 node flow.mjs               # asks questions, edits steps, undo, share links. Each line should start with "ok"
-node launch.mjs             # opening replay: tap, ride along, replay, ask mid-ride, start over
-node shots.mjs 1,9,30,56    # pictures of the replay at those seconds, saved in out/
+node globe.mjs               # opening globe: fast time, sunlight, tap a satellite, ask, start over
 node monkey.mjs 11 phone    # random use for a few minutes. Use a new number for a new run, and phone or desk
 ```
 

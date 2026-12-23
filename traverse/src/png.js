@@ -1,12 +1,12 @@
 // Minimal PNG reader for elevation tiles (8-bit RGB or RGBA, not interlaced). Reading the file ourselves, rather
 // than drawing it to a canvas, keeps heights exact in browsers that add noise to canvas reads for privacy.
 import { unzlibSync } from "fflate";
-export function decodePng(buf) {
+export function decodePng(buf, gray) {
   const b = new Uint8Array(buf), v = new DataView(buf); if (v.getUint32(0) !== 0x89504e47) throw new Error("not a PNG");
   let p = 8, w = 0, h = 0, ch = 3; const id = [];
   while (p < b.length) {
     const n = v.getUint32(p), t = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]);
-    if (t === "IHDR") { w = v.getUint32(p + 8); h = v.getUint32(p + 12); if (b[p + 16] !== 8 || b[p + 20] || (b[p + 17] !== 2 && b[p + 17] !== 6)) throw new Error("unsupported PNG"); ch = b[p + 17] === 6 ? 4 : 3; }
+    if (t === "IHDR") { w = v.getUint32(p + 8); h = v.getUint32(p + 12); const t = b[p + 17]; if (b[p + 16] !== 8 || b[p + 20] || !(t === 2 || t === 6 || (gray && (t === 0 || t === 4)))) throw new Error("unsupported PNG"); ch = { 0: 1, 2: 3, 4: 2, 6: 4 }[t]; }
     else if (t === "IDAT") id.push(b.subarray(p + 8, p + 8 + n)); else if (t === "IEND") break;
     p += n + 12;
   }
@@ -36,4 +36,10 @@ export function terrariumHeights(buf) {
   const { w, h, ch, data } = decodePng(buf), z = new Float32Array(w * h);
   for (let i = 0, k = 0; i < z.length; i++, k += ch) z[i] = data[k] * 256 + data[k + 1] + data[k + 2] / 256 - 32768;
   return z;
+}
+
+// One-channel PNG (gray, gray with transparency, or a gray palette) to plain values. a is the transparency, if there is any.
+export function pngGray(buf) {
+  const b = new Uint8Array(buf), v = new DataView(buf), type = b[25], depth = b[24]; if (v.getUint32(0) !== 0x89504e47) throw new Error("not a PNG"); if (type === 3) { const r = pngColors(buf), o = new Uint8Array(r.colors.length), a = new Uint8Array(o.length); r.colors.forEach((c, i) => { o[i] = c < 0 ? 0 : c & 255; a[i] = c < 0 ? 0 : 1; }); return { w: r.w, h: r.h, v: o, a }; }
+  if (depth !== 8) throw new Error("unsupported PNG"); const r = decodePng(buf, true), n = r.w * r.h, o = new Uint8Array(n), a = r.ch % 2 ? null : new Uint8Array(n); for (let i = 0, k = 0; i < n; i++, k += r.ch) { o[i] = r.data[k]; if (a) a[i] = r.data[k + r.ch - 1]; } return { w: r.w, h: r.h, v: o, a };
 }

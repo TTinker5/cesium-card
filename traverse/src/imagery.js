@@ -1,5 +1,5 @@
 // Picture layers and base maps, described once and used by both the globe and the flat map.
-import { SOURCES } from "./sources.js"; import { get, Trouble } from "./fetchers.js";
+import { SOURCES } from "./sources.js"; import { get, Trouble } from "./fetchers.js"; import { SEA, NOISE_TILES, TREE_TPL } from "./hood.js";
 const arc = (s) => `https://basemap.nationalmap.gov/arcgis/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`, CONUS = [-125, 24.4, -66.9, 49.4];
 const s2 = { tpl: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", maxZ: 13, credit: "Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2016 and 2017)" };
 const usgs = { tpl: arc("USGSImageryOnly"), maxZ: 16, closeZ: 7, bbox: CONUS, credit: "Imagery: USGS The National Map" };
@@ -24,6 +24,9 @@ export async function imageSpecs(st, area) { // -> { specs, note }
     case "nightlights": return { specs: [{ tpl: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg", maxZ: 8, credit: c }], note: "" };
     case "radar": return { specs: [{ tpl: `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Math.floor(Date.now() / 3e5)}`, maxZ: 12, bbox: [-126, 23, -65, 50], credit: "NEXRAD via Iowa Environmental Mesonet" }], note: "Latest scan" };
     case "landcover": return { specs: [{ tpl: "https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:3857&bbox={westProjected},{southProjected},{eastProjected},{northProjected}&width=256&height=256&format=image/png&transparent=true", maxZ: 14, bbox: S.bounds, credit: c }] };
+    case "treecover": return { specs: [{ tpl: TREE_TPL, maxZ: 14, bbox: S.bounds, credit: c }] };
+    case "noisemap": return { specs: [{ tpl: NOISE_TILES, maxZ: 12, bbox: S.bounds, credit: c }], note: "Modeled, 2020" };
+    case "sealevel": return { specs: [{ tpl: SEA(+p.ft || 3), maxZ: 16, minZ: 3, bbox: S.bounds, credit: c }], note: `The highest normal tides with the sea ${+p.ft || 3} ft higher` };
     case "bluetopo": return { specs: [{ tpl: "https://nowcoast.noaa.gov/geoserver/gwc/service/wmts/rest/bluetopo:bathymetry/nbs_elevation/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/png8", maxZ: 14, bbox: S.bounds, credit: c }] };
     case "topo": return { specs: [{ tpl: arc("USGSTopo"), maxZ: 16, bbox: CONUS, credit: c }] };
   }

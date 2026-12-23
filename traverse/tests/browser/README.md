@@ -10,6 +10,7 @@ npm install
 node flow.mjs               # asks questions, edits steps, undo, share links. Each line should start with "ok"
 node globe.mjs               # opening globe: fast time, sunlight, tap a satellite, ask, start over
 node ideas.mjs               # suggestions fit the map, water rises in steps, phone panel drags and taps (about 5 minutes)
+node hood.mjs phone           # the four neighborhood questions; "desk va" runs them on a coast with full crash records
 node launches.mjs            # launch questions answer for the place asked about and admit what is not known
 node monkey.mjs 11 phone    # random use for a few minutes. Use a new number for a new run, and phone or desk
 ```

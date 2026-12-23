@@ -21,6 +21,7 @@ It's a static site: serve the folder with anything. `?flat` forces the flat map.
 | `src/sources.js` | The data catalog. Most new datasets need only an entry here. |
 | `src/fetchers.js`, `src/imagery.js` | Turn catalog entries into features and pictures. |
 | `src/space.js` | Satellite positions and flyovers, rocket paths, launch weather, aurora. `data/orbits.csv` is a small backup for when CelesTrak, which allows one download per list every two hours, says no. |
+| `src/hood.js` | "Learn about my neighborhood": crash records and intersection ranking, sea level at a spot, modeled noise, tree cover against Landsat surface temperature. To add a state or city that publishes every crash, add an entry to `FEEDS`. |
 | `src/parse.js` | Turns everyday requests into steps, on the device. |
 | `src/regions.js` | Countries, states, counties, continents and famous places: names, real borders, extents. Tables in `data/` and `counties.csv`, made by `tools/`. |
 | `src/ai.js` | Optional: open-ended requests through the visitor's own Claude key. Claude proposes steps; the engine computes. |

@@ -50,7 +50,7 @@ export async function loadWoods(g) {
 
 // ---------- Street-level world tiles ----------
 let tileUrl; const tileCache = new Map();
-async function tilesFor(bbox, onStep) {
+export async function tilesFor(bbox, onStep) {
   tileUrl ||= get("https://tiles.openfreemap.org/planet", "json", "The street data service").then((j) => j.tiles[0]).catch((e) => { tileUrl = null; throw e; });
   const url = await tileUrl, Z = 14, T = (lon, lat) => [Math.floor(X.lonToX(lon, Z) / 256), Math.floor(X.latToY(lat, Z) / 256)], [x0, y1] = T(bbox[0], bbox[1]), [x1, y0] = T(bbox[2], bbox[3]), list = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) list.push([x, y]);
@@ -171,6 +171,7 @@ export async function loadSource(id, { bbox, params = {}, tokens = {}, onStep })
     if (id === "femaflood") for (const f of fs) f.properties.meaning = /FLOODWAY/i.test(f.properties.detail || "") ? "Floodway" : f.properties.special_hazard_area === "T" ? "1% chance each year" : "0.2% chance each year";
     return { features: fs, cut: r.cut };
   }
+  if (id === "crashes") { const { loadCrashes } = await import("./hood.js"); return loadCrashes(bbox); }
   if (id === "exits") return { features: await exitsOf(bbox, onStep) };
   if (id === "buildings") return allBuildings(bbox, onStep);
   if (S.osm) return { features: await streets(id, bbox, onStep) };

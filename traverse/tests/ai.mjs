@@ -1,0 +1,9 @@
+// The request sent with a person's own Claude key, and every shape of reply. No key or network needed.
+import { ask, MODELS } from "../src/ai.js";
+let sent, reply, fail = 0; globalThis.fetch = async (u, o) => { sent = JSON.parse(o.body); return { ok: reply.status === 200, status: reply.status, json: async () => reply.body }; };
+const ctx = { place: { name: "Myrtle Beach", bbox: [-79, 33.6, -78.8, 33.8] }, steps: [] }, ok = (n, c) => { console.log(c ? "ok  " : "FAIL", n); if (!c) fail++; }, run = async (body, status = 200, m = MODELS[0][0]) => { reply = { status, body }; try { return await ask("hotels", ctx, "k", m); } catch (e) { return e.message; } };
+for (const [m] of MODELS) { await run({ content: [{ type: "text", text: "hi" }] }, 200, m); ok(m + " isn't forced to use a tool", sent.tool_choice.type === "auto" && sent.model === m && sent.max_tokens >= 16000); }
+let a = await run({ stop_reason: "tool_use", content: [{ type: "thinking", thinking: "" }, { type: "tool_use", name: "propose_plan", input: { say: "Parks", place: "Myrtle Beach", steps: [{ op: "source", params: { src: "parks" } }, null, { op: "nope" }] } }] }); ok("a plan", a.steps.length === 1 && a.dropped.length === 1 && a.place === "Myrtle Beach");
+a = await run({ stop_reason: "end_turn", content: [{ type: "text", text: "There is no hotel data here." }] }); ok("a written answer", a.say.startsWith("There is no") && !a.steps.length);
+ok("cut off", /cut off/.test(await run({ stop_reason: "max_tokens", content: [{ type: "text", text: "a" }] }))); ok("bad key", /didn't accept/.test(await run({}, 401))); ok("no credit", /out of credit/.test(await run({ error: { message: "Your credit balance is too low" } }, 400))); ok("busy", /busy/.test(await run({}, 529))); ok("empty", /didn't return/.test(await run({ content: [] })));
+process.exit(fail ? 1 : 0);

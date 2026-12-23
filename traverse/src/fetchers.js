@@ -37,12 +37,15 @@ export async function loadDem(bbox, onStep) {
 }
 
 // Woods, marsh and open water from the National Land Cover Database (30 m), read from its map colors. null outside the lower 48.
-const WOODS = new Set([0x68ab5f, 0x1c5f2c, 0xb5c58f, 0xb8d9eb, 0x6c9fb8, 0x466b9f]); // deciduous, evergreen, mixed forest, woody wetland, marsh, open water
+const WOODS = [0x68aa63, 0x1c6330, 0xb5c98e, 0xbad8ea, 0x70a3ba, 0x476ba0]; // deciduous, evergreen, mixed forest, woody wetland, marsh, open water
+const COVER = [...WOODS, 0xddc9c9, 0xd89382, 0xed0000, 0xaa0000, 0xb2ada3, 0xccba7c, 0xe2e2c1, 0xdbd83d, 0xaa7028, 0xd1ddf9];
+// Nearest color in the legend, or -1. If the service ever changes its colors the step must say it couldn't check, not quietly pass everything.
+const coverOf = (c, seen) => { let v = seen.get(c); if (v === undefined) { v = -1; let best = 200; COVER.forEach((k, i) => { const d = ((k >> 16) - (c >> 16)) ** 2 + (((k >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((k & 255) - (c & 255)) ** 2; if (d < best) { best = d; v = i; } }); seen.set(c, v); } return v; };
 export async function loadWoods(g) {
   const b = X.gridBbox(g); if (b[0] < -124.7 || b[2] > -67 || b[1] < 24.6 || b[3] > 49.3) return null; const M = Math.PI * X.A, res = (2 * M) / (256 * 2 ** g.z), k = Math.max(1, Math.round(30 / (res * Math.cos((b[1] * Math.PI) / 180)))), w = Math.ceil(g.w / k), h = Math.ceil(g.h / k), x0 = g.x0 * res - M, y1 = M - g.y0 * res;
   const u = `https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Land_Cover_L48/wms?service=WMS&version=1.1.1&request=GetMap&layers=NLCD_2021_Land_Cover_L48&srs=EPSG:3857&bbox=${x0},${y1 - h * k * res},${x0 + w * k * res},${y1}&width=${w}&height=${h}&format=image/png`;
-  const p = pngColors(await get(u, "bin", "The land cover service", { timeout: 9000 })), m = new Uint8Array(g.w * g.h); let known = 0; for (const c of p.colors) if (c >= 0 && c !== 0xffffff) known++; if (known < p.colors.length * 0.5) return null;
-  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (WOODS.has(p.colors[Math.floor(j / k) * p.w + Math.floor(i / k)])) m[j * g.w + i] = 1; return m;
+  const p = pngColors(await get(u, "bin", "The land cover service", { timeout: 9000 })), m = new Uint8Array(g.w * g.h); const seen = new Map(), cls = Array.from(p.colors, (c) => (c < 0 || c === 0xffffff ? -1 : coverOf(c, seen))); let known = 0; for (const c of cls) if (c >= 0) known++; if (known < p.colors.length * 0.9) return null;
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) { const q = cls[Math.floor(j / k) * p.w + Math.floor(i / k)]; if (q >= 0 && q < WOODS.length) m[j * g.w + i] = 1; } return m;
 }
 
 // ---------- Street-level world tiles ----------

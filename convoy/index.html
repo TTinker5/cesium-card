@@ -18,7 +18,6 @@ h2{font:600 17px/1.2 Barlow,sans-serif;margin:20px 0 6px}
 p{margin:0 0 10px}
 .mute{color:var(--mute);font-size:14px}
 button{font:600 16px/1.2 Barlow,sans-serif;min-height:46px;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
-#ionLinks{display:flex;gap:24px;margin:0 0 6px}#ionLinks a{color:var(--ink);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 #hint{border-left:4px solid #ff6a13;padding-left:12px}#start:has(#go:disabled) #hint{display:none}
 button.go{background:var(--ink);color:#fff;width:100%}
 button:hover{background:#eef0f1}button.go:hover{background:#30363b}
@@ -117,14 +116,8 @@ body.riding #panel,body.riding #key{display:none!important}
  <details id="sources"><summary class="mute" style="cursor:pointer;padding:10px 0">Sources</summary>
   <ul id="srcList"></ul>
  </details>
- <details id="settings"><summary class="mute" style="cursor:pointer;padding:10px 0">Map settings</summary>
-  <label for="tok" class="mute">Cesium ion token (adds terrain and 3D buildings)</label>
-  <input type="password" id="tok" autocomplete="off">
-  <p id="ionLinks"><a href="https://ion.cesium.com/tokens" target="_blank" rel="noopener">Get token</a><a href="https://ion.cesium.com/signup/" target="_blank" rel="noopener">Create account</a></p>
-  <button id="apply">Save and reload</button>
-  <button id="clearTok" hidden>Clear key and reload</button>
-  <br>
-  <button class="link" id="snap" hidden>Save data for offline demo</button>
+ <details id="settings" hidden><summary class="mute" style="cursor:pointer;padding:10px 0">Offline demo</summary>
+  <button class="link" id="snap">Save data for offline demo</button>
   <p class="mute" id="setMsg" role="status"></p>
  </details>
 </main>
@@ -141,7 +134,7 @@ body.riding #panel,body.riding #key{display:none!important}
 <!-- Optional: a saved snapshot. Missing file is fine; the app then reads the live services. -->
 <script>
 /* Always the latest build: drop any ?v= tag from the address, and if the browser opened a stored older copy, refresh it once before anyone starts */
-window.BUILD='53dab5cbfb';
+window.BUILD='71bcd79128';
 if(location.protocol==='https:'||location.hostname==='localhost'){
  if(location.search)history.replaceState(null,'',location.pathname+location.hash);
  fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let tried;try{tried=sessionStorage.getItem('convoy.build')}catch{return}
@@ -174,7 +167,9 @@ document.write('<script src="'+SCN.snap+'" onerror="void 0"><\/script>');
 {
 const $=id=>document.getElementById(id), C=Cesium, MAXW=1000, NEAR=60,NEAR_NAMED=175;
 const footWatch=new ResizeObserver(()=>document.documentElement.style.setProperty('--foot',$('foot').offsetHeight+'px'));footWatch.observe($('foot'));
-const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+try{localStorage.removeItem('convoy.ion')}catch{}   /* visitors used to enter their own token here */
+/* Public Cesium ion token: read only, limited to this site and to the three layers the app uses. To rotate it, make a new one in ion, replace it here, publish, then delete the old one */
+const ION='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6IkJkWGJ4SVgzZ2x2V2hTMDYiLCJqdGkiOiIyY2EzMDNkNy1hY2NmLTQ4ZDAtODExMC1iNDYzMjM2NTlmMzYiLCJpZCI6MTgyNDYyLCJzdWIiOiJUcmVudENlc2l1bSIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJBR0MtUkJUIERlbW8iLCJpYXQiOjE3OTgwMzcyMzJ9.5DRbVxUEHd4ssBY6LlqM5QhBmnFiQJ4JHsk1gz0_bac';
 for(const h of document.querySelectorAll('[data-title]'))h.textContent=SCN.title;$('intro').textContent=SCN.intro;$('veh').value=SCN.veh;
 for(const a of $('pick').children)if(SCENARIOS[a.hash.slice(1)]===SCN)a.setAttribute('aria-current','page');
 for(const [id,o] of Object.entries(SCENARIOS))if(o!==SCN){const a=document.createElement('a');a.href='#'+id;a.textContent='Open '+o.tab;a.style.cssText='color:var(--ink);font-weight:500;margin-left:16px;display:inline-block;padding:11px 0';$('other').append(a)}
@@ -376,8 +371,7 @@ const issue=b=>onRoute(b)&&(flagged(b)||unknown(b));
 const flagged=b=>closed(b)||(low(b)!==null&&low(b)<veh);
 
 /* ---------- scene ---------- */
-const token=store.get('convoy.ion');$('tok').value=token;
-if(token)C.Ion.defaultAccessToken=token;
+C.Ion.defaultAccessToken=ION;
 const viewer=new C.Viewer('globe',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,creditContainer:$('credits'),msaaSamples:matchMedia('(pointer:coarse)').matches?1:4});
 const scene=viewer.scene;window.viewer=viewer;
 viewer.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
@@ -385,11 +379,13 @@ scene.globe.baseColor=C.Color.fromCssColorString('#23292d');scene.globe.depthTes
 const usgs=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',maximumLevel:16,credit:'Imagery: USGS The National Map'}));
 usgs.saturation=.35;usgs.brightness=.72;
 let hasTerrain=false,osm=null,google=null,googleOn=false;
+/* If ion is slow or refuses, carry on with the flat map instead of holding up the build */
+const within=(p,s)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('no answer in '+s+' seconds')),s*1000))]);
 async function dressScene(){
- if(token)try{
-  viewer.terrainProvider=await C.createWorldTerrainAsync();hasTerrain=true;
-  $('g3d').disabled=false;  const b=await C.createOsmBuildingsAsync({style:new C.Cesium3DTileStyle({color:"color('#aab3ba')"})});osm=scene.primitives.add(b);osm.show=!googleOn;
- }catch(e){$('setMsg').textContent=hasTerrain?'Cesium OSM Buildings did not load: '+e.message:'Cesium ion did not accept the token, so terrain, buildings and Google 3D are off.'}
+ try{
+  viewer.terrainProvider=await within(C.createWorldTerrainAsync(),12);hasTerrain=true;
+  $('g3d').disabled=false;  const b=await within(C.createOsmBuildingsAsync({style:new C.Cesium3DTileStyle({color:"color('#aab3ba')"})}),12);osm=scene.primitives.add(b);osm.show=!googleOn;
+ }catch(e){console.warn('Cesium ion',hasTerrain?'buildings':'terrain',e)}
 }
 viewer.creditDisplay.addStaticCredit(new C.Credit('<a href="https://www.agc.army.mil/">RBT: Army Geospatial Center</a>, <a href="https://www.openstreetmap.org/copyright">\u00a9 OpenStreetMap</a>, <a href="https://overturemaps.org">Overture Maps</a>',true));
 const dressed=dressScene();
@@ -483,14 +479,14 @@ async function setGoogle(want){
  if(want&&!google){say('Loading Google 3D');
   try{const t=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{showCreditsOnScreen:true,maximumScreenSpaceError:small?28:16,cacheBytes:(small?96:512)*1048576,maximumCacheOverflowBytes:(small?64:256)*1048576});
    if(google)t.destroy();else{t.show=false;google=scene.primitives.add(t)}}
-  catch(e){console.error(e);if(job===googleJob){googleOn=false;applyRaster();$('g3d').checked=false;say('Google 3D did not load. Check that the ion token can read Google Photorealistic 3D Tiles. '+(e.message||''))}return}
+  catch(e){console.error(e);if(job===googleJob){googleOn=false;applyRaster();$('g3d').checked=false;say('Google 3D did not load. The monthly Google 3D limit may be used up. '+(e.message||''))}return}
   if(job!==googleJob)return}
  if(want&&!googleRoute)googleRoute=groundRoute(C.ClassificationType.CESIUM_3D_TILE);
  if(google)google.show=want;if(googleRoute)googleRoute.prim.show=want;if(route)route.prim.show=!want;if(osm)osm.show=!want;
  if(!want&&google&&small)google.trimLoadedTiles();
  if($('sources').open)sources();clipGoogle();rideNote();say(want?'Shown inside the corridor only. View only, never part of the download.':googleHint());
 }
-const googleHint=()=>hasTerrain?'':'Needs a Cesium ion token. Add one under Map settings.';
+const googleHint=()=>hasTerrain?'':location.protocol==='file:'?'Works only on the website, not in a saved copy.':'Cesium ion did not respond, so terrain and Google 3D are off. Reload to try again.';
 $('g3d').disabled=true;$('g3d').onchange=()=>setGoogle($('g3d').checked);
 
 async function buildPins(){
@@ -558,7 +554,7 @@ let ride=null;const RAISE=6;
 scene.light=new C.DirectionalLight({direction:C.Matrix4.multiplyByPointAsVector(C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(SCN.view[0],SCN.view[1])),C.Cartesian3.normalize(new C.Cartesian3(.55,.45,-.7),new C.Cartesian3()),new C.Cartesian3())});
 const puck=dots0().add({position:C.Cartesian3.ZERO,pixelSize:18,show:false,color:col('#ff6a13'),outlineColor:C.Color.WHITE,outlineWidth:4,disableDepthTestDistance:Infinity});
 function dots0(){return scene.primitives.add(new C.PointPrimitiveCollection())}
-const rideNote=()=>$('rideN').textContent=googleOn?'Follows a point along the route through Google 3D.':osm?'Follows a point along the route through Cesium OSM Buildings.':`Buildings are raised from the Army basemap. Those with no height on record are drawn ${RAISE} m tall. A Cesium ion key adds terrain and better buildings.`;
+const rideNote=()=>$('rideN').textContent=googleOn?'Follows a point along the route through Google 3D.':osm?'Follows a point along the route through Cesium OSM Buildings.':`Buildings are raised from the Army basemap. Those with no height on record are drawn ${RAISE} m tall.`;
 /* Without ion there is no 3D building layer, so raise the RBT footprints near the point, 500 m of route at a time */
 const PART=500;let parts=null;
 function raise(at){
@@ -707,8 +703,6 @@ const get=(id,name,type,label)=>$(id).onclick=async()=>{const b=$(id);b.disabled
 get('kmz',SCN.file+'.kmz','application/vnd.google-earth.kmz','KMZ');
 get('zip',SCN.file+'-geojson.zip','application/zip','GeoJSON');
 $('replay').onclick=play;$('skip').onclick=()=>{skip=true;$('skip').hidden=true;viewer.camera.cancelFlight()};
-$('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());location.reload()};
-$('clearTok').hidden=!token;$('clearTok').onclick=()=>{try{localStorage.removeItem('convoy.ion')}catch{}$('tok').value='';location.reload()};
 $('snap').onclick=()=>{const strip=a=>a?.map(({d,s,...o})=>o)??null,b64=b=>{let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t)};save('window.CONVOY_DATA='+JSON.stringify({retrieved,tiles:tiles.map(t=>({x:t.x,y:t.y,b:b64(t.b)})),bridges:strip(D.bridges),...Object.fromEntries(SCN.places.map(k=>[k,k!=='fuel'||D.fuelFrom==='OpenStreetMap'?strip(D[k]):null]))})+';',SCN.snap,'text/javascript');$('setMsg').textContent='Put '+SCN.snap+' in the same folder as index.html. The app will use it instead of the live services.'};
 const prep=a=>a?.forEach(o=>Object.assign(o,near(o.lon,o.lat)));
 
@@ -724,7 +718,7 @@ $('go').onclick=async()=>{
   Object.assign(D0,await decode(tiles));D0.check=streetCheck();D0.fuelFrom='OpenStreetMap';if(SCN.places.includes('fuel')&&!D0.fuel&&D0.poi.length){D0.fuel=D0.poi;D0.fuelFrom='Releasable Basemap Tiles'}prep(D0.bridges);for(const k of SCN.places)prep(D0[k]);
   await dressed;D=D0;if(window.FORCE_DRAPE)hasTerrain=true;await buildLines();await buildPins();drawCorridor();
   
-  bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('g3dN').textContent=googleHint();$('key').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
+  bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('g3dN').textContent=googleHint();$('key').hidden=false;$('settings').hidden=false;$('panel').scrollTop=0;
   window.convoy={raster:()=>({on:rasOn,pick:rasPick,usgs:usgs.show,layers:viewer.imageryLayers.length,top:{...top},land:ground?.land?.c.show,ink:inked}),ride:()=>ride&&{...ride,raised:[...parts?.values()||[]].filter(p=>p.prim).map(p=>p.list.length+(p.prim.ready?'r':''))},D,pins:()=>pins,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
   play().then(size);
  }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}

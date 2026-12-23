@@ -143,6 +143,13 @@ function measure(line){
  });
  return out;
 }
+/* Nearest and farthest distance of a road from the route; stored so whole roads can be kept or skipped without re-measuring */
+function span(r){let a=Infinity,b=0;for(const l of r.lines)for(const p of measure(l)){if(p.d<a)a=p.d;if(p.d>b)b=p.d}r.min=a;r.max=b;return a}
+/* Drop points that move a drawn line by less than 2 m */
+function thin(v){if(v.length<3)return v;const keep=new Uint8Array(v.length),q=[[0,v.length-1]];keep[0]=keep[v.length-1]=1;
+ while(q.length){const [i,j]=q.pop(),ax=v[i].c[0]*MX,ay=v[i].c[1]*MY,dx=v[j].c[0]*MX-ax,dy=v[j].c[1]*MY-ay,L=dx*dx+dy*dy;let m=0,k=0;
+  for(let n=i+1;n<j;n++){const x=v[n].c[0]*MX-ax,y=v[n].c[1]*MY-ay,t=L?Math.max(0,Math.min(1,(x*dx+y*dy)/L)):0,e=(x-t*dx)**2+(y-t*dy)**2;if(e>m){m=e;k=n}}
+  if(m>4){keep[k]=1;q.push([i,k],[k,j])}}return v.filter((_,i)=>keep[i])}
 function clip(v,w){
  const parts=[];let cur=null;
  const cross=(a,b)=>{let lo=0,hi=1;const at=t=>[a.c[0]+(b.c[0]-a.c[0])*t,a.c[1]+(b.c[1]-a.c[1])*t],inA=a.d<=w;
@@ -180,7 +187,7 @@ async function loadRoads(){
    lines:f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates})}};
  await Promise.all([run(),run(),run(),run()]);
  /* keep only what can ever be shown, so a saved snapshot stays small */
- return [...seen.values()].filter(r=>/^S1(1|2|4|630|640)/.test(r.cls)&&r.lines.some(l=>measure(l).some(v=>v.d<=MAXW)));
+ return [...seen.values()].filter(r=>/^S1(1|2|4|630|640)/.test(r.cls)&&span(r)<=MAXW);
 }
 async function loadBridges(){
  const F='STATE_CODE_001,STRUCTURE_NUMBER_008,RECORD_TYPE_005A,FACILITY_CARRIED_007,FEATURES_DESC_006A,LOCATION_009,OPEN_CLOSED_POSTED_041,VERT_CLR_OVER_MT_053,VERT_CLR_UND_REF_054A,VERT_CLR_UND_054B,OPERATING_RATING_064,DATE_OF_INSPECT_090,YEAR_BUILT_027,LATDD,LONGDD';
@@ -225,10 +232,10 @@ const flagged=b=>closed(b)||(low(b)!==null&&low(b)<veh);
 /* ---------- scene ---------- */
 const token=store.get('convoy.ion'),rbt=store.get('convoy.rbt');$('tok').value=token;$('rbt').value=rbt;
 if(token)C.Ion.defaultAccessToken=token;
-const viewer=new C.Viewer('globe',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,creditContainer:$('credits'),msaaSamples:4});
+const viewer=new C.Viewer('globe',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,creditContainer:$('credits'),msaaSamples:matchMedia('(pointer:coarse)').matches?1:4});
 const scene=viewer.scene;window.viewer=viewer;
 viewer.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
-scene.globe.baseColor=C.Color.fromCssColorString('#23292d');scene.globe.depthTestAgainstTerrain=false;scene.globe.showGroundAtmosphere=false;scene.fog.enabled=false;
+scene.globe.baseColor=C.Color.fromCssColorString('#23292d');scene.globe.depthTestAgainstTerrain=false;scene.globe.showGroundAtmosphere=false;scene.fog.enabled=false;if(matchMedia('(pointer:coarse)').matches)scene.globe.tileCacheSize=40;
 const usgs=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',maximumLevel:16,credit:'Imagery: USGS The National Map'}));
 usgs.saturation=.35;usgs.brightness=.72;
 let hasTerrain=false;
@@ -247,7 +254,7 @@ async function dressScene(){
 const dressed=dressScene();
 /* Aim so the subject sits in the part of the screen the panel leaves free */
 const wide=()=>innerWidth>700;
-function aim(lon,lat,o,h=0){const f=wide()?.17:.36,a=o.heading+(wide()?-Math.PI/2:Math.PI);return C.Cartesian3.fromDegrees(lon+Math.sin(a)*o.range*f/MX,lat+Math.cos(a)*o.range*f/MY,h)}
+function aim(lon,lat,o,h=0){const f=wide()?.17:o.pitch>-.78?.62:.36,a=o.heading+(wide()?-Math.PI/2:Math.PI);return C.Cartesian3.fromDegrees(lon+Math.sin(a)*o.range*f/MX,lat+Math.cos(a)*o.range*f/MY,h)}
 const view=(h,p,r)=>new C.HeadingPitchRange(C.Math.toRadians(h),C.Math.toRadians(p),r);
 const over=(dur=0)=>new Promise(r=>{const o=view(18,-50,wide()?36000:52000);viewer.camera.flyToBoundingSphere(new C.BoundingSphere(aim(-77.108,38.79,o),1),{duration:dur,offset:o,complete:r,cancel:r})});
 over();
@@ -257,31 +264,32 @@ let D=null,width=500,veh=4.1,wave=0,chunks=[],pins=[],busy=false,on={roads:true,
 const lineSets=[],stems=scene.primitives.add(new C.PolylineCollection()),dots=scene.primitives.add(new C.PointPrimitiveCollection()),labels=scene.primitives.add(new C.LabelCollection());
 const col=(h,a=1)=>C.Color.fromCssColorString(h).withAlpha(a);
 const STYLE={S1100:[4,col('#ffffff',.95)],S1200:[3,col('#ffffff',.85)],other:[1.6,col('#d5dde2',.6)],route:[8,col('#ff6a13')]};
-/* Cesium's ground-line builder stops the whole renderer on near-duplicate points or hairpins, so clean first, then test each piece */
+/* Lines use BufferPolylineCollection: flat arrays draped on terrain. Ground geometry for ~5,500 streets runs phones out of memory */
 function clean(pts){const out=[];for(const p of pts){const q=out.at(-1);if(!q||Math.hypot((p[0]-q[0])*MX,(p[1]-q[1])*MY)>.7)out.push(p)}return out}
-function unfold(pts){const parts=[[pts[0]]];for(let i=1;i<pts.length;i++){const a=pts[i-2],b=pts[i-1],c=pts[i];if(a){const ux=(b[0]-a[0])*MX,uy=(b[1]-a[1])*MY,vx=(c[0]-b[0])*MX,vy=(c[1]-b[1])*MY;if((ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy))<-.85)parts.push([b])}parts.at(-1).push(c)}return parts.filter(p=>p.length>1)}
-const projection=new C.GeographicProjection();
-function ground(pts,o){const g=new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(pts.flat()),granularity:0,...o});
- try{C.GroundPolylineGeometry.setProjectionAndEllipsoid(g,projection);return C.GroundPolylineGeometry.createGeometry(g)?g:null}catch{return null}}
-let skipped=0;
+const flat=pts=>{const a=new Float64Array(pts.length*3),c=new C.Cartesian3();pts.forEach((p,i)=>{C.Cartesian3.fromDegrees(p[0],p[1],0,undefined,c);a[i*3]=c.x;a[i*3+1]=c.y;a[i*3+2]=c.z});return a};
+function lines(set,width,color,show){const col=scene.primitives.add(new C.BufferPolylineCollection({primitiveCountMax:set.length,vertexCountMax:set.reduce((n,p)=>n+p.length/3,0),heightReference:C.HeightReference.CLAMP_TO_TERRAIN,blendOption:C.BlendOption.TRANSLUCENT})),
+ material=new C.BufferPolylineMaterial({color,width}),one=new C.BufferPolyline();for(const positions of set)col.add({positions,material,show},one);return col}
 function chunk(v,style,kind,size){
- let cur=[v[0]],len=0;const flush=()=>{if(cur.length>1){const d=kind==='route'?0:Math.max(...cur.map(p=>p.d));if(d<=MAXW){const pts=clean(cur.map(p=>p.c));if(pts.length>1)for(const part of unfold(pts)){const geometry=ground(part,{width:STYLE[style][0]});geometry?chunks.push({geometry,d,s:Math.min(...cur.map(p=>p.s)),style,kind,shown:false}):skipped++}}}};
+ let cur=[v[0]],len=0;const flush=()=>{const pts=clean(cur.map(p=>p.c));if(pts.length<2)return;let d=0,s=Infinity;for(const p of cur){if(p.d>d)d=p.d;if(p.s<s)s=p.s}if(d<=MAXW)chunks.push({pts:kind==='route'?pts:null,pos:flat(pts),d,s,style,kind,shown:false})};
  for(let i=1;i<v.length;i++){len+=Math.hypot((v[i].c[0]-v[i-1].c[0])*MX,(v[i].c[1]-v[i-1].c[1])*MY);cur.push(v[i]);if(len>=size){flush();cur=[v[i]];len=0}}flush();
 }
 async function buildLines(){
- await C.GroundPolylinePrimitive.initializeTerrainHeights();
- for(const r of D.roads)for(const v of r.v)chunk(v,r.cls==='S1100'||r.cls==='S1200'?r.cls:'other','roads',150);
+ let n=0;for(const r of D.roads){for(const l of r.lines)chunk(thin(measure(l)),r.cls==='S1100'||r.cls==='S1200'?r.cls:'other','roads',200);if(++n%400===0)await wait(0)}
  chunk(R.map((c,i)=>({c,d:0,s:S[i]})),'route','route',60);
- for(const style of ['other','S1200','S1100','route']){
-  const set=chunks.filter(c=>c.style===style);if(!set.length)continue;const color=STYLE[style][1];
-  const prim=scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:set.map((c,i)=>new C.GeometryInstance({id:style+i,geometry:c.geometry,
-    attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color),show:new C.ShowGeometryInstanceAttribute(false)}})),appearance:new C.PolylineColorAppearance({translucent:true}),classificationType:C.ClassificationType.TERRAIN,allowPicking:false}));
-  lineSets.push({prim,set,style,bound:false});
- }}
-const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
-function syncLines(){for(const L of lineSets){if(!L.prim.ready)continue;
- if(!L.bound){L.set.forEach((c,i)=>c.attr=L.prim.getGeometryInstanceAttributes(L.style+i));L.bound=true}
- for(const c of L.set){const s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on.roads);if(s!==c.shown){c.attr.show=s?SHOW:HIDE;c.shown=s}}}}
+ for(const style of ['other','S1200','S1100']){
+  const set=chunks.filter(c=>c.style===style);if(!set.length)continue;
+  lineSets.push({col:lines(set.map(c=>c.pos),...STYLE[style],false),set});for(const c of set)c.pos=null;
+ }
+ /* Draped lines are painted with the terrain, so the single route line goes above them as ground geometry */
+ const set=chunks.filter(c=>c.kind==='route');
+ route={set,prim:scene.groundPrimitives.add(new C.GroundPolylinePrimitive({geometryInstances:set.map((c,i)=>new C.GeometryInstance({id:i,geometry:new C.GroundPolylineGeometry({positions:C.Cartesian3.fromDegreesArray(c.pts.flat()),width:STYLE.route[0],granularity:0}),
+  attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(STYLE.route[1]),show:new C.ShowGeometryInstanceAttribute(false)}})),appearance:new C.PolylineColorAppearance(),classificationType:C.ClassificationType.TERRAIN,allowPicking:false}))};
+ for(let i=0;i<100&&!route.prim.ready;i++)await wait(100);
+}
+let route=null;const SHOW=new Uint8Array([1]),HIDE=new Uint8Array([0]);
+const one=new C.BufferPolyline();
+function syncLines(){for(const L of lineSets)for(let i=0;i<L.set.length;i++){const c=L.set[i],s=c.s<=wave&&c.d<=width&&(c.kind==='route'||on.roads);if(s!==c.shown){L.col.get(i,one);one.show=s;c.shown=s}}
+ if(route?.prim.ready)route.set.forEach((c,i)=>{const s=c.s<=wave;if(s!==c.shown){c.attr??=route.prim.getGeometryInstanceAttributes(i);c.attr.show=s?SHOW:HIDE;c.shown=s}})}
 async function buildPins(){
  pins=[...D.bridges.map(o=>({o,kind:'bridges',h:260})),...(D.fuel||[]).map(o=>({o,kind:'fuel',h:420}))];
  const carto=pins.map(p=>C.Cartographic.fromDegrees(p.o.lon,p.o.lat));
@@ -307,10 +315,10 @@ function corridor(w){const g=turf.buffer(turf.simplify(turf.lineString(R),{toler
 function drawCorridor(){
  const job=++scrimJob,ring=corridor(width),pos=C.Cartesian3.fromDegreesArray(ring.flat());
  const shade=new C.GroundPrimitive({geometryInstances:new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([-77.9,38.3,-76.3,38.3,-76.3,39.3,-77.9,39.3]),[new C.PolygonHierarchy(pos)])}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#05080a',.66))}}),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true}),classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
- const edge=new C.GroundPolylinePrimitive({geometryInstances:new C.GeometryInstance({geometry:ground(clean(ring.slice(0,-1)),{width:2,loop:true})||ground([R[0],R.at(-1)],{width:1}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col('#ff6a13',.7))}}),appearance:new C.PolylineColorAppearance(),classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
- scene.groundPrimitives.add(edge);scene.groundPrimitives.add(shade);scene.groundPrimitives.lowerToBottom(edge);scene.groundPrimitives.lowerToBottom(shade);
- const mine={shade,edge},drop=m=>{scene.groundPrimitives.remove(m.shade);scene.groundPrimitives.remove(m.edge)};
- const off=scene.postRender.addEventListener(()=>{if(job!==scrimJob&&scrim!==mine){off();drop(mine);return}if(shade.ready&&edge.ready){off();const old=scrim;scrim=mine;if(old)drop(old)}});
+ const edge=lines([flat(clean(ring))],2,col('#ff6a13',.7),true);
+ edge.show=false;scene.groundPrimitives.add(shade);if(route)scene.groundPrimitives.raiseToTop(route.prim);
+ const mine={shade,edge},drop=m=>{scene.groundPrimitives.remove(m.shade);scene.primitives.remove(m.edge)};
+ const off=scene.postRender.addEventListener(()=>{if(job!==scrimJob&&scrim!==mine){off();drop(mine);return}if(shade.ready){off();edge.show=true;const old=scrim;scrim=mine;if(old)drop(old)}});
 }
 
 /* ---------- build sequence ---------- */
@@ -334,7 +342,7 @@ async function play(){
 let retrieved='';
 const SRC={route:'OSRM demo server on OpenStreetMap data, retrieved 2026-12-23. (c) OpenStreetMap contributors, ODbL 1.0',roads:'U.S. Census Bureau TIGERweb. Public domain',bridges:'USDOT BTS / FHWA National Bridge Inventory (NTAD). Public domain',fuel:'(c) OpenStreetMap contributors, ODbL 1.0'};
 function cut(){
- const roads=[];if(on.roads)for(const r of D.roads){const p=r.v.flatMap(v=>clip(v,width));if(p.length)roads.push({type:'Feature',properties:{id:r.id,name:r.name,class:{S1100:'primary',S1200:'secondary'}[r.cls]||'local or ramp',mtfcc:r.cls},geometry:p.length>1?{type:'MultiLineString',coordinates:p}:{type:'LineString',coordinates:p[0]}})}
+ const roads=[];if(on.roads)for(const r of D.roads){if(r.min>width)continue;const p=r.max<=width?r.lines:r.lines.flatMap(l=>clip(measure(l),width));if(p.length)roads.push({type:'Feature',properties:{id:r.id,name:r.name,class:{S1100:'primary',S1200:'secondary'}[r.cls]||'local or ramp',mtfcc:r.cls},geometry:p.length>1?{type:'MultiLineString',coordinates:p}:{type:'LineString',coordinates:p[0]}})}
  const inside=a=>a.filter(o=>o.d<=width).sort((a,b)=>a.s-b.s),pt=(o,properties)=>({type:'Feature',properties,geometry:{type:'Point',coordinates:[o.lon,o.lat]}});
  const out={route:[{type:'Feature',properties:{name:'Fort Belvoir to Fort McNair',sample:true},geometry:ROUTE}],corridor:[{type:'Feature',properties:{metres_each_side:width},geometry:{type:'Polygon',coordinates:[corridor(width)]}}],roads};
  if(on.bridges)out.bridges=inside(D.bridges).map(b=>pt(b,{id:b.id,carries:b.on,crosses:b.over,location:b.where,clearance_beneath_m:under(b),clearance_on_deck_m:above(b),clearance_missing:missing(b),convoy_likely:onRoute(b)?side(b)||'unclear':'not on route',lowest_relevant_clearance_m:low(b),operating_rating_tonnes:b.load||null,status_code:b.status,listed_closed:closed(b),inspected:insp(b.insp),year_built:b.built,metres_from_route:Math.round(b.d),km_along_route:+(b.s/1000).toFixed(1)}));
@@ -388,7 +396,7 @@ $('kmz').onclick=()=>save(pack('kmz'),'belvoir-mcnair-convoy.kmz','application/v
 $('zip').onclick=()=>save(pack('zip'),'belvoir-mcnair-convoy-geojson.zip','application/zip');
 $('replay').onclick=play;
 $('apply').onclick=()=>{store.set('convoy.ion',$('tok').value.trim());store.set('convoy.rbt',$('rbt').value.trim());location.reload()};
-$('snap').onclick=()=>{const strip=a=>a?.map(({d,s,v,min,...o})=>o)??null;save('window.CONVOY_DATA='+JSON.stringify({retrieved,roads:strip(D.roads),bridges:strip(D.bridges),fuel:strip(D.fuel)})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
+$('snap').onclick=()=>{const strip=a=>a?.map(({d,s,min,max,...o})=>o)??null;save('window.CONVOY_DATA='+JSON.stringify({retrieved,roads:strip(D.roads),bridges:strip(D.bridges),fuel:strip(D.fuel)})+';','convoy-data.js','text/javascript');$('setMsg').textContent='Put convoy-data.js in the same folder as index.html. The app will use it instead of the live services.'};
 const prep=a=>a?.forEach(o=>Object.assign(o,near(o.lon,o.lat)));
 
 $('go').onclick=async()=>{
@@ -400,12 +408,12 @@ $('go').onclick=async()=>{
   else{retrieved=new Date().toISOString();
    const [roads,bridges,fuel]=await Promise.all([step(loadRoads(),'Roads'),step(loadBridges(),'Bridges'),step(loadFuel().catch(()=>null),'Fuel check')]);D0={roads,bridges,fuel}}
   $('msg').textContent='Cutting data to the corridor';await wait(30);
-  D0.roads.forEach(r=>{r.v=r.lines.map(measure);r.min=Math.min(...r.v.flatMap(v=>v.map(p=>p.d)))});prep(D0.bridges);prep(D0.fuel);
+  for(const [i,r] of D0.roads.entries()){if(r.max===undefined)span(r);if(i%400===399)await wait(0)}prep(D0.bridges);prep(D0.fuel);
   await dressed;D=D0;await buildLines();await buildPins();drawCorridor();
-  for(let i=0;i<300&&!lineSets.every(l=>l.prim.ready);i++)await wait(100);
-  bar.style.width='100%';panel();size();$('start').hidden=true;$('tool').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
-  window.convoy={D,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,skipped,pins:pins.filter(p=>p.up>0).length})};
-  play();
+  
+  bar.style.width='100%';panel();$('start').hidden=true;$('tool').hidden=false;$('snap').hidden=false;$('panel').scrollTop=0;
+  window.convoy={D,cut,pack,near,clip,LEN,state:()=>({wave,width,busy,shown:chunks.filter(c=>c.shown).length,chunks:chunks.length,pins:pins.filter(p=>p.up>0).length})};
+  play().then(size);
  }catch(e){console.error(e);D=null;$('msg').textContent='A data service did not respond ('+e.message+'). Try again in a minute.';bar.style.width=0;$('go').disabled=false;$('go').textContent='Try again'}
 };
 let D0;

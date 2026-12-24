@@ -195,3 +195,4 @@ body.start, body.typing { background: #000; }
 @media (max-width: 759px) and (min-height: 480px) { #basebtn { order: -3; } #zin { order: -2; } #zout { order: -1; } }
 @media (max-width: 759px) and (min-height: 480px) and (max-height: 700px) { #ctl #north { display: none; } }
 @media (hover: none) { #ctl button:hover { background: none; } #ctl button:active { background: var(--rev2); } }
+#zin, #zout { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

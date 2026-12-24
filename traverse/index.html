@@ -9,13 +9,13 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24L12 9l7 9 9-12' fill='none' stroke='%236e3fa3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preload" href="geologica.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
-<link rel="stylesheet" href="style.css?v=afd18d93">
+<link rel="stylesheet" href="style.css?v=f7410bc3">
 </head>
 <body>
 <main id="globe" aria-label="Map"></main>
 
-<section id="sheet" data-h="half" aria-label="Analysis">
-  <div class="grab" aria-hidden="true"><i></i></div>
+<section id="sheet" data-h="half" aria-label="Answer">
+  <button class="grab" type="button" aria-label="Panel size. Tap to change"><i></i></button>
   <header>
     <div class="top">
       <button id="brand" class="brand" type="button" title="Start screen"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24L12 9l7 9 9-12"/></svg>Traverse</button>
@@ -37,28 +37,36 @@
       <h1 id="hello"></h1>
       <div id="tabs" role="tablist" aria-label="Things to try"></div>
       <ul id="starters"></ul>
-      <p class="or"><button id="wdata" class="link" type="button">Browse public data</button> <button id="wfile" class="link" type="button">Open a file</button> <button id="wconn" class="link" type="button">Connect a service</button></p>
     </div>
     <div id="recipe" hidden>
-      <input id="title" type="text" placeholder="Name this analysis" aria-label="Analysis name" maxlength="120">
+      <p id="stale" role="status" hidden><i aria-hidden="true"></i><span id="staletx"></span><button id="stop" class="link" type="button">Cancel</button></p>
+      <h1 id="asked" hidden></h1>
+      <p id="note" hidden></p>
       <div id="trouble" role="alert" hidden></div>
       <ul id="answer" aria-live="polite" hidden></ul>
       <div id="facts" hidden></div>
-      <div id="next" class="chips" hidden></div>
       <p id="match" hidden></p>
-      <p id="basebar" hidden><button id="baseset" class="link" type="button"></button></p>
       <div id="whatif"></div>
-      <p id="stale" hidden>Updating</p>
-      <h3 id="howto">How this was worked out <small>Tap any purple word to change it</small></h3>
-      <ol id="steps"></ol>
-      <div class="rowb foot"><button id="add" class="btn" type="button">Add a step</button><button id="data" class="btn ghost" type="button">Add data</button></div>
-      <p class="fine"><span id="caution"></span><button id="trust" class="link" type="button">Can I trust the numbers?</button></p>
+      <h2 id="nexth" class="vh">What to ask next</h2>
+      <div id="next" class="chips" hidden></div>
+      <p id="caution" class="fine"></p>
+      <button id="howbtn" type="button" aria-expanded="false" aria-controls="how">How this was worked out <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="how" hidden>
+        <p id="howto">Each line is something that was looked up or worked out. Tap a purple word to change it.</p>
+        <ol id="steps"></ol>
+        <div class="rowb foot"><button id="add" class="btn ghost" type="button">Add a step</button><button id="data" class="btn ghost" type="button">Add data</button></div>
+        <p id="basebar" hidden><button id="baseset" class="link" type="button"></button></p>
+        <label class="nm">Name <input id="title" type="text" placeholder="Give it a name" aria-label="Name" maxlength="120"></label>
+        <p class="fine"><button id="trust" class="link" type="button">Can I trust the numbers?</button></p>
+      </div>
     </div>
   </div>
 </section>
 
 <div id="film" hidden></div>
+<p id="tag">Ask about any place on Earth</p>
 <div id="tryrow">
+  <button id="mine" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/></svg>My address</button>
   <button id="try" type="button" aria-expanded="false" aria-controls="welcome">Things to try <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
   <button id="runs2" type="button" aria-label="History" title="History"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18"/></svg></button>
   <button id="menu2" type="button" aria-label="More" title="More"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
@@ -67,15 +75,15 @@
 <form id="ask" autocomplete="off">
   <div id="sugg" hidden></div>
   <label class="vh" for="q">Ask a question</label>
-  <input id="q" type="text" placeholder="Ask about this place" enterkeyhint="go">
+  <input id="q" type="text" placeholder="Type an address or a question" enterkeyhint="go" autocapitalize="sentences">
   <button type="submit" aria-label="Go"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </form>
 
 <div id="pick" hidden role="status"><span id="pickmsg"></span><button id="pickdone" class="btn small" type="button">Done</button><button id="pickcancel" class="btn small ghost" type="button">Cancel</button></div>
 
 <nav id="ctl" aria-label="Map controls">
-  <button id="basebtn" type="button" aria-label="Base map" title="Base map"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
-  <button id="home" type="button" aria-label="Back to the study area" title="Back to the study area"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="basebtn" type="button" aria-label="Map style" title="Map style"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+  <button id="home" type="button" aria-label="Back to this place" title="Back to this place"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="tilt" type="button" title="Switch between tilted and straight down">2D</button>
   <button id="north" type="button" aria-label="Face north" title="Face north"><i><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4 10H8z"/><path class="s" d="M12 22l4-10H8z"/></svg></i></button>
   <button id="zin" type="button" aria-label="Zoom in" title="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -94,11 +102,11 @@
 <p id="flatnote" hidden>This browser has no 3D graphics, so you're on the flat map. Results are the same.</p>
 <footer><span id="coord"></span><span id="credits"></span></footer>
 <p id="toast" role="status" hidden></p>
-<dialog id="report" aria-label="Briefing"></dialog>
+<dialog id="report" aria-label="Printable report"></dialog>
 <input id="file" type="file" multiple hidden accept=".geojson,.json,.kml,.kmz,.gpx,.csv,.tsv,.zip">
 <noscript>Traverse needs JavaScript.</noscript>
 <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/"</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
-<script src="app.js?v=afd18d93"></script>
+<script src="app.js?v=f7410bc3"></script>
 </body>
 </html>

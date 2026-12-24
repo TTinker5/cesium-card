@@ -12,6 +12,7 @@ node globe.mjs               # opening globe: fast time, sunlight, tap a satelli
 node ideas.mjs               # suggestions fit the map, water rises in steps, phone panel drags and taps (about 5 minutes)
 node search.mjs              # place search keeps working when its main service is down
 node ai.mjs                  # asking Claude: the answer opens, failures explain themselves (no key needed)
+node simple.mjs phone         # the everyday path: one address, summary, sharing, Cancel, Back, tap sizes, 200% text; also small, side, desk
 node hood.mjs phone           # the four neighborhood questions; "desk va" runs them on a coast with full crash records
 node launches.mjs            # launch questions answer for the place asked about and admit what is not known
 node monkey.mjs 11 phone    # random use for a few minutes. Use a new number for a new run, and phone or desk

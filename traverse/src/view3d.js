@@ -25,7 +25,7 @@ export function createView3D(el, creditEl, cb) {
   let turning = 0; const still = () => { cancelAnimationFrame(turning); turning = 0; }; function spin(on) { if (!on) return still(); if (turning || touched || matchMedia("(prefers-reduced-motion:reduce)").matches) return; let t = performance.now(); const step = (n) => { const dt = Math.min(60, n - t); t = n; if (!cam._currentFlight && !document.hidden) { cam.rotate(C.Cartesian3.UNIT_Z, -dt * 2.2e-5); redraw(); } turning = requestAnimationFrame(step); }; turning = requestAnimationFrame(step); }
   let touched = false; for (const n of ["pointerdown", "wheel"]) scene.canvas.addEventListener(n, () => { touched = true; still(); glide.halt(); }, { passive: true });
   // The + and - buttons: slide along the line to the spot in the middle of the visible map, so that spot stays put like it does between two fingers.
-  let anchor = null, aim = null, seen = 0; const NEAR = 90, FAR = 3.4e7, gv = new C.Cartesian3();
+  let anchor = null, aim = null, seen = 0; const NEAR = 90, FAR = 4.8e7, gv = new C.Cartesian3();
   const glide = glider((d, dt) => {
     if (cam._currentFlight || !anchor) return false; let D = C.Cartesian3.distance(cam.position, anchor);
     // The ground gets sharper on the way down, so look again for where it really is, and never go into it.
